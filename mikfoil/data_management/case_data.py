@@ -17,14 +17,15 @@ def cases_from_yaml(file_path: Path) -> list[Case]:
         case_data = dict(case_yaml)
         case_data.pop("results", None)
         mesh_kwargs = {**mesh_config_batch, **case_data.pop("mesh_config", {})}
-        mesh_config = MeshConfig(**mesh_kwargs)
+        # PyYAML reads numbers such as 3e6 as text.
+        mesh_config = MeshConfig(**{k: float(v) if isinstance(v, str) else v for k, v in mesh_kwargs.items()})
         su2_config_case = case_data.pop("su2_config", su2_config_batch)
 
         case = Case(
             airfoil=case_data.pop("airfoil"),
-            aoa=case_data.pop("aoa"),
-            mach=case_data.pop("mach"),
-            reynolds=case_data.pop("reynolds"),
+            aoa=float(case_data.pop("aoa")),
+            mach=float(case_data.pop("mach")),
+            reynolds=float(case_data.pop("reynolds")),
             mesh_config=mesh_config,
             su2_config=su2_config_case,
             **case_data,

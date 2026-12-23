@@ -45,7 +45,8 @@ class Case:
 
     @property
     def name(self) -> str:
-        re_formatted = f"{self.reynolds:.1e}".replace("+", "").replace(".0", "")
+        mantissa, exponent = f"{self.reynolds:.3e}".split("e")
+        re_formatted = f"{float(mantissa):g}e{int(exponent):02d}"
         base_name = f"{self.airfoil_name}_AoA_{self.aoa:g}_M_{self.mach:g}_Re_{re_formatted}"
 
         if not self.suffix:
@@ -86,6 +87,31 @@ class Case:
         self.validation_dir.mkdir(parents=True, exist_ok=True)
         self.plots_dir.mkdir(parents=True, exist_ok=True)
         self.contours_dir.mkdir(parents=True, exist_ok=True)
+
+    def record_inputs(self) -> None:
+        """Writes the settings that define the result, or stops if the folder holds a run with other settings."""
+        inputs = {
+            "airfoil": str(self.airfoil),
+            "aoa": float(self.aoa),
+            "mach": float(self.mach),
+            "reynolds": float(self.reynolds),
+            "mesh_config": asdict(self.mesh_config),
+            "target_y_plus": self.target_y_plus,
+            "su2_config": str(self.su2_config),
+            "xfoil_config": str(self.xfoil_config),
+        }
+        inputs_file = self.dir / "case_inputs.yaml"
+        if inputs_file.exists():
+            stored = yaml.safe_load(inputs_file.read_text(encoding="utf-8"))
+            changed = [key for key, value in inputs.items() if stored.get(key) != value]
+            if changed:
+                raise ValueError(
+                    f"'{self.dir}' already holds a run with different {', '.join(changed)}. "
+                    "Give this case its own suffix or project_dir."
+                )
+            return
+
+        inputs_file.write_text(yaml.dump(inputs, sort_keys=False), encoding="utf-8")
 
     def write_config(self, content: str) -> None:
         self.setup()

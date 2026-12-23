@@ -135,6 +135,7 @@ def postprocess_case(case: Case) -> None:
 
 def execute_case(case: Case) -> None:
     case.setup()
+    case.record_inputs()
     case.results.load_from_yaml(case.dir)
 
     if not case.mesh_path.exists():
