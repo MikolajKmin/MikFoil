@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+title: "MikFoil: An Open-Source Python Library for Structured C-Grid Airfoil Meshing and SU2 RANS Automation"
+message: "If you use MikFoil in your research, please cite this software using the metadata below."
+type: software
+authors:
+  - given-names: "Mikolaj"
+    family-names: "Kmin"
+repository-code: "https://github.com/MikolajKmin/MikFoil"
+url: "https://github.com/MikolajKmin/MikFoil"
+license: MIT
+version: "0.1.0"
+keywords:
+  - airfoil meshing
+  - structured C-grid
+  - SU2
+  - RANS CFD
+  - XFOIL
+  - computational aerodynamics

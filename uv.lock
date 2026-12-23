@@ -1443,7 +1443,6 @@ dependencies = [
     { name = "pyvista" },
     { name = "pyyaml" },
     { name = "scipy" },
-    { name = "xarray" },
 ]
 
 [package.optional-dependencies]
@@ -1457,19 +1456,18 @@ tutorials = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ipykernel", marker = "extra == 'tutorials'", specifier = ">=7.3.0" },
-    { name = "ipywidgets", marker = "extra == 'tutorials'", specifier = ">=8.1.1" },
+    { name = "ipykernel", marker = "extra == 'tutorials'", specifier = ">=6.29.0" },
+    { name = "ipywidgets", marker = "extra == 'tutorials'", specifier = ">=8.1.0" },
     { name = "jinja2", specifier = ">=3.1.0" },
-    { name = "jupyter", marker = "extra == 'tutorials'", specifier = ">=1.1.1" },
+    { name = "jupyter", marker = "extra == 'tutorials'", specifier = ">=1.1.0" },
     { name = "matplotlib", specifier = ">=3.8.0" },
-    { name = "nbformat", marker = "extra == 'tutorials'", specifier = ">=5.10.4" },
-    { name = "numpy", specifier = ">=2.5.1" },
-    { name = "pandas", specifier = ">=3.0.3" },
+    { name = "nbformat", marker = "extra == 'tutorials'", specifier = ">=5.10.0" },
+    { name = "numpy", specifier = ">=1.26.0" },
+    { name = "pandas", specifier = ">=2.0.0" },
     { name = "pyvista", specifier = ">=0.43.0" },
-    { name = "pyvista", extras = ["jupyter"], marker = "extra == 'tutorials'", specifier = ">=0.48.4" },
-    { name = "pyyaml", specifier = ">=6.0.3" },
-    { name = "scipy", specifier = ">=1.18.0" },
-    { name = "xarray", specifier = ">=2026.7.0" },
+    { name = "pyvista", extras = ["jupyter"], marker = "extra == 'tutorials'", specifier = ">=0.43.0" },
+    { name = "pyyaml", specifier = ">=6.0" },
+    { name = "scipy", specifier = ">=1.11.0" },
 ]
 provides-extras = ["tutorials"]
 
@@ -2858,20 +2856,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/74/12/c23927be89cf75c24d774a8ee5bf83e368d0feb39fb361462f03ae8efd26/wslink-2.5.7.tar.gz", hash = "sha256:ed14c2b4749ea231a105a23334d2e0c7783204b2033f46104972a189ea235818", size = 29958, upload-time = "2026-05-15T02:57:36.299Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/0c/3c/571e00719a5ce5b295d6bbed62841c51222687530871d8e92a0e64e19acb/wslink-2.5.7-py3-none-any.whl", hash = "sha256:47d729f654d1ee0bb42b6f05b068c48d5fdacd3216e827c1e80ea09eca0fe287", size = 37353, upload-time = "2026-05-15T02:57:35.135Z" },
-]
-
-[[package]]
-name = "xarray"
-version = "2026.7.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "numpy" },
-    { name = "packaging" },
-    { name = "pandas" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/ea/96/3f7bdd00e505ec3698903415b30135024703e017b28c6b61f98da3193b0d/xarray-2026.7.0.tar.gz", hash = "sha256:361b495928fdbf5b58d0969bb6775339019da5e93ca74d61ddf4eb5edd6ce604", size = 3145348, upload-time = "2026-07-09T17:38:26.515Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/57/5b/28365212062939d213802e5e5fe855cdb231e1c2a93254ba1690066504e3/xarray-2026.7.0-py3-none-any.whl", hash = "sha256:bf9dd130b93806dc78e90c1b7ac24851b31557b888674c53622235691cf21824", size = 1426778, upload-time = "2026-07-09T17:38:24.224Z" },
 ]
 
 [[package]]

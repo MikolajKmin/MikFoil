@@ -1,6 +1,6 @@
 batch_name: Airfoil_Comparison
 mesh_config:
-  fineness: 1.5
+  fineness: 1.0
 su2_config: default
 cases:
 - airfoil: NACA0012
@@ -22,6 +22,6 @@ cases:
   mach: 0.15
   reynolds: 300000.0
   mesh_config:
-    fineness: 2
+    fineness: 1.5
   su2_config: transition
   project_dir: Tutorial_Cases/Tutorial_05

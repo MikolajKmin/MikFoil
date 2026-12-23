@@ -1,76 +1,70 @@
 import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
 from mikfoil.case import Case
-from mikfoil.data_management.surface_data import load_surface_data
+from mikfoil.data_management.surface_data import read_surface_data
+from mikfoil.postprocessing.plotting import COLORS, style_axis
 
 
-def plot_cp_comparison(case: Case) -> None:
-    x_su2 = load_surface_data(case, source="SU2", surface="upper", variable="x")
-    cp_su2 = load_surface_data(case, source="SU2", surface="upper", variable="cp")
+def _extract_curve(df: pd.DataFrame, source: str, variable: str, closed_loop: bool) -> tuple[np.ndarray, np.ndarray]:
+    source_df = df[df["source"] == source]
+    upper = source_df[source_df["surface"] == "upper"]
+    if not closed_loop:
+        return upper["x"].to_numpy(), upper[variable].to_numpy()
 
-    x_xfoil = load_surface_data(case, source="xfoil", surface="upper", variable="x")
-    cp_xfoil = load_surface_data(case, source="xfoil", surface="upper", variable="cp")
+    lower = source_df[source_df["surface"] == "lower"]
+    x_loop = np.concatenate([upper["x"].to_numpy()[::-1], lower["x"].to_numpy()])
+    y_loop = np.concatenate([upper[variable].to_numpy()[::-1], lower[variable].to_numpy()])
+    return x_loop, y_loop
 
-    x_exp = load_surface_data(case, source="EXPERIMENT", surface="upper", variable="x")
-    cp_exp = load_surface_data(case, source="EXPERIMENT", surface="upper", variable="cp")
 
-    fig, ax = plt.subplots()
+def _plot_comparison(
+    case: Case,
+    variable: str,
+    ylabel: str,
+    filename: str,
+    invert_y: bool = False,
+    closed_loop: bool = False,
+) -> None:
+    df = read_surface_data(case)
+    x_su2, y_su2 = _extract_curve(df, "SU2", variable, closed_loop)
+    x_xfoil, y_xfoil = _extract_curve(df, "xfoil", variable, closed_loop)
 
-    ax.plot(x_su2, cp_su2, label="SU2")
+    fig, ax = plt.subplots(figsize=(5.4, 3.6), layout="constrained")
+    ax.plot(x_su2, y_su2, label="SU2", color=COLORS[0], linestyle="-", linewidth=1.7)
 
-    if x_xfoil is not None and len(x_xfoil) > 0:
-        ax.plot(x_xfoil, cp_xfoil, label="XFOIL", linestyle="--")
+    if len(x_xfoil) > 0:
+        ax.plot(x_xfoil, y_xfoil, label="XFOIL", color=COLORS[1], linestyle="--", linewidth=1.7)
 
-    if x_exp is not None and len(x_exp) > 0:
-        ax.scatter(x_exp, cp_exp, label="Experiment", color="black", marker="o", facecolors="none")
+    if variable in df.columns:
+        exp_df = df[df["source"] == "EXPERIMENT"]
+        if not closed_loop:
+            exp_df = exp_df[exp_df["surface"] == "upper"]
+        if len(exp_df) > 0:
+            ax.scatter(
+                exp_df["x"].to_numpy(),
+                exp_df[variable].to_numpy(),
+                label="Experiment",
+                color="black",
+                marker="o",
+                facecolors="none",
+                s=22,
+                linewidths=1.1,
+                zorder=3,
+            )
 
-    ax.set_xlabel("x/c")
-    ax.set_ylabel(r"$C_p$")
-    ax.invert_yaxis()
-    ax.grid()
-    ax.legend()
+    if invert_y:
+        ax.invert_yaxis()
+    style_axis(ax, "x/c [-]", ylabel, legend=True)
 
-    title = f"Cp Comparison | {case.name}"
-    ax.set_title(title)
-
-    save_path = case.validation_dir / "Cp_validation.png"
-    fig.savefig(save_path)
+    fig.savefig(case.validation_dir / filename, dpi=300)
     plt.close(fig)
 
 
+def plot_cp_comparison(case: Case) -> None:
+    _plot_comparison(case, "cp", "Pressure Coefficient [-]", "Cp_validation.png", invert_y=True, closed_loop=True)
 
 
 def plot_cf_comparison(case: Case) -> None:
-    x_su2 = load_surface_data(case, source="SU2", surface="upper", variable="x")
-    cf_su2 = load_surface_data(case, source="SU2", surface="upper", variable="cf")
-
-    x_xfoil = load_surface_data(case, source="xfoil", surface="upper", variable="x")
-    cf_xfoil = load_surface_data(case, source="xfoil", surface="upper", variable="cf")
-
-    figure, graph = plt.subplots()
-
-    graph.plot(x_su2, cf_su2, label="SU2")
-
-    if x_xfoil is not None and len(x_xfoil) > 0:
-        graph.plot(x_xfoil, cf_xfoil, label="XFOIL", linestyle="--")
-
-    x_exp = load_surface_data(case, source="EXPERIMENT", surface="upper", variable="x")
-    cf_exp = load_surface_data(case, source="EXPERIMENT", surface="upper", variable="cf")
-
-    if x_exp is not None and len(x_exp) > 0:
-        graph.scatter(x_exp, cf_exp, label="Experiment", color="black")
-
-    graph.set_xlabel("x/c")
-    graph.set_ylabel(r"$C_f$")
-    graph.grid()
-    graph.legend()
-
-    title = f"Cf Comparison | {case.name}"
-    graph.set_title(title)
-
-    save_path = case.validation_dir / "Cf_validation.png"
-    figure.savefig(save_path)
-    plt.close(figure)
-
-
-
+    _plot_comparison(case, "cf", "Skin Friction Coefficient [-]", "Cf_validation.png")

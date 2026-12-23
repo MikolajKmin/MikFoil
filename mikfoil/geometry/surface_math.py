@@ -37,14 +37,10 @@ def build_surface_coordinates(x_coordinates: np.ndarray, y_camber: np.ndarray, t
     y_lower = y_camber - thickness_y
     lower_surface = np.column_stack((x_lower, y_lower))
 
-    # Fix the heart-shaped cusp at the leading edge caused by camber line singularity at x=0
-    idx_min_x = np.argmin(upper_surface[:, 0])
-    if upper_surface[idx_min_x, 0] < 0.0 and idx_min_x > 0:
-        true_le = upper_surface[idx_min_x].copy()
-        # Remove the backwards-curving points that create the cleft
-        upper_surface = upper_surface[idx_min_x:]
-        # Close the lower surface to the true leading edge
-        lower_surface[0] = true_le
+    full_curve = np.vstack([upper_surface[::-1], lower_surface[1:]])
+    le_idx = int(np.argmin(full_curve[:, 0]))
+    upper_surface = full_curve[le_idx::-1]
+    lower_surface = full_curve[le_idx:]
 
     return upper_surface, lower_surface
 
@@ -52,59 +48,51 @@ def build_surface_coordinates(x_coordinates: np.ndarray, y_camber: np.ndarray, t
 def resample_curve_by_arc_length(curve_points: np.ndarray, config, fineness: float) -> np.ndarray:
     diffs = np.diff(curve_points, axis=0)
     segment_lengths = np.linalg.norm(diffs, axis=1)
-    
-    # Filter identical points so cumulative_length is strictly increasing (required for CubicSpline)
+
     unique_idx = np.concatenate(([True], segment_lengths > 1e-12))
     curve_points = curve_points[unique_idx]
     diffs = np.diff(curve_points, axis=0)
     segment_lengths = np.linalg.norm(diffs, axis=1)
-    
+
     cumulative_length = np.zeros(len(curve_points))
     cumulative_length[1:] = np.cumsum(segment_lengths)
-    
     total_length = cumulative_length[-1]
-    
-    if total_length == 0:
-        return curve_points
-        
+
+    if total_length == 0.0:
+        raise ValueError("Cannot resample degenerate zero-length curve.")
+
     s_fine = np.linspace(0.0, total_length, 2000)
-    
-    s_le = config.s_le / fineness
-    s_mid = config.s_mid / fineness
-    s_te = config.s_te / fineness
-    
+
+    s_le = config.chord * config.s_le / fineness
+    s_mid = config.chord * config.s_mid / fineness
+    s_te = config.chord * config.s_te / fineness
     s_norm = s_fine / total_length
-    
-    # Vectorized computation of the density function using np.piecewise
+
     spacing = np.piecewise(
         s_norm,
         [s_norm < 0.2, s_norm > 0.8],
         [
             lambda s: (1.0 - (s / 0.2)) * s_le + (s / 0.2) * s_mid,
             lambda s: (1.0 - ((s - 0.8) / 0.2)) * s_mid + ((s - 0.8) / 0.2) * s_te,
-            s_mid
-        ]
+            s_mid,
+        ],
     )
-    
+
     density = 1.0 / spacing
-    
     ds = s_fine[1] - s_fine[0]
     integral = np.cumsum(density) * ds
     integral -= integral[0]
-    
-    N_surface_points = int(np.round(integral[-1]))
-    if N_surface_points < 10:
-        N_surface_points = 10
-        
-    points = np.linspace(0.0, integral[-1], N_surface_points)
+
+    n_surface_points = max(int(np.round(integral[-1])), 2)
+    points = np.linspace(0.0, integral[-1], n_surface_points)
     target_lengths = np.interp(points, integral, s_fine)
-    
-    resampled = np.zeros((N_surface_points, 2))
+
+    resampled = np.zeros((n_surface_points, 2))
     cs_x = interp.CubicSpline(cumulative_length, curve_points[:, 0])
     cs_y = interp.CubicSpline(cumulative_length, curve_points[:, 1])
     resampled[:, 0] = cs_x(target_lengths)
     resampled[:, 1] = cs_y(target_lengths)
-    
+
     return resampled
 
 
