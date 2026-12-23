@@ -56,15 +56,15 @@ def _plot_comparison(
 
     if invert_y:
         ax.invert_yaxis()
-    style_axis(ax, "x/c [-]", ylabel, legend=True)
+    style_axis(ax, "x/c", ylabel, legend=True)
 
     fig.savefig(case.validation_dir / filename, dpi=300)
     plt.close(fig)
 
 
 def plot_cp_comparison(case: Case) -> None:
-    _plot_comparison(case, "cp", "Pressure Coefficient [-]", "Cp_validation.png", invert_y=True, closed_loop=True)
+    _plot_comparison(case, "cp", "Pressure coefficient", "Cp_validation.png", invert_y=True, closed_loop=True)
 
 
 def plot_cf_comparison(case: Case) -> None:
-    _plot_comparison(case, "cf", "Skin Friction Coefficient [-]", "Cf_validation.png")
+    _plot_comparison(case, "cf", "Skin friction coefficient", "Cf_validation.png")

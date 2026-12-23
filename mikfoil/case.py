@@ -16,7 +16,6 @@ class Case:
     su2_config: str | Path = "default"
     target_y_plus: float | None = 1.0
 
-    # SU2 (default, incompressible, transition)
     restart: bool = False
     n_procs: int | None = None
     save_contours: bool = True

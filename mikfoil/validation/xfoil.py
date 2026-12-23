@@ -1,4 +1,3 @@
-import io
 import os
 import re
 import shutil
@@ -64,24 +63,35 @@ def _generate_xfoil_commands(case: Case) -> str:
     )
 
 
-def _read_xfoil_table(path: Path, **read_csv_kwargs) -> pd.DataFrame:
-    cleaned = re.sub(r"(?<=\d)-", " -", path.read_text(encoding="utf-8"))
-    return pd.read_csv(io.StringIO(cleaned), sep=r"\s+", **read_csv_kwargs)
+def _read_xfoil_columns(path: Path) -> np.ndarray:
+    """Reads the numeric rows, skipping the header, whose length depends on the XFOIL build."""
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            rows.append([float(value) for value in re.sub(r"(?<=\d)-", " -", line).split()])
+        except ValueError:
+            continue
+    rows = [row for row in rows if row]
+    width = len(rows[0])
+    return np.array([row for row in rows if len(row) == width])
 
 
 def read_XFOIL_surface_data(case: Case) -> pd.DataFrame:
-    cp_path = case.validation_dir / "xfoil_cp.txt"
-    dump_path = case.validation_dir / "xfoil_dump.txt"
+    # Some builds write x, y, Cp and others only x, Cp, so y comes from the dump file.
+    cp_table = _read_xfoil_columns(case.validation_dir / "xfoil_cp.txt")
+    dump = _read_xfoil_columns(case.validation_dir / "xfoil_dump.txt")[: len(cp_table)]
 
-    surface_data = _read_xfoil_table(cp_path, skiprows=3, names=["x", "y", "cp"], dtype=float)
-    dump_data = _read_xfoil_table(dump_path, skiprows=1, usecols=[6], names=["cf"], dtype=float)
-
-    surface_data["cf"] = dump_data["cf"]
-    surface_data["yplus"] = np.nan
-    surface_data["source"] = "xfoil"
-
-    surface_data = split_surface_by_leading_edge(surface_data, max_x=0.995)
-    return surface_data[["x", "y", "cp", "yplus", "cf", "source", "surface"]]
+    surface_data = pd.DataFrame(
+        {
+            "x": cp_table[:, 0],
+            "y": dump[:, 2],
+            "cp": cp_table[:, -1],
+            "yplus": np.nan,
+            "cf": dump[:, 6],
+            "source": "xfoil",
+        }
+    )
+    return split_surface_by_leading_edge(surface_data, max_x=0.995)
 
 
 def _parse_polar_row(polar_path: Path) -> list[float] | None:

@@ -11,9 +11,6 @@ from .naca5 import get_naca5_constants, compute_naca5_camber
 from .selig_format import read_airfoil_file
 
 
-
-
-
 def _create_naca4(digits: str, chord_length: float, x_coordinates: np.ndarray, config: MeshConfig) -> AirfoilGeometry:
     max_camber = int(digits[0]) * 0.01
     camber_pos = int(digits[1]) * 0.1
@@ -81,6 +78,7 @@ def create_airfoil(airfoil: Union[str, Path], config: Optional[MeshConfig] = Non
     if is_file_airfoil(airfoil):
         return create_airfoil_from_file(Path(airfoil), config)
     return create_naca_airfoil(str(airfoil), config)
+
 
 def _close_trailing_edge(upper_surface: np.ndarray, lower_surface: np.ndarray, chord: float) -> tuple[np.ndarray, np.ndarray]:
     """Linearly closes finite trailing-edge gaps so wake-cut node merging remains non-degenerate."""

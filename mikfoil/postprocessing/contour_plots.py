@@ -28,11 +28,9 @@ def create_contours(case: Case) -> None:
     for scalar in scalars_to_plot:
         if scalar in volume_mesh.array_names:
             mesh_viewer.clear()
-            mesh_viewer.add_mesh(near_field, scalars=scalar, cmap="viridis", show_edges=False)
+            mesh_viewer.add_mesh(near_field, scalars=scalar, cmap="turbo", show_edges=False)
             mesh_viewer.view_xy()
             mesh_viewer.screenshot(case.contours_dir / f"contour_{scalar.lower()}.png")
     mesh_viewer.close()
     pv.close_all()
-
-
 
