@@ -17,7 +17,8 @@ def extract_aero_coefficients(case: Case) -> tuple[float, float, float]:
 
     lift = float(last_iteration["CL"])
     drag = float(last_iteration["CD"])
-    moment = float(last_iteration["CMz"])
+    # SU2 reports CMz about +z, which is nose-down; flip it to the usual nose-up convention used by XFOIL.
+    moment = -float(last_iteration["CMz"])
 
     return lift, drag, moment
 
