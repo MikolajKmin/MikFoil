@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 from mikfoil.meshing.mesh_types import Mesh
 
@@ -79,73 +81,43 @@ def build_boundary_edges(grid: Mesh) -> dict[str, np.ndarray]:
         "farfield": farfield_combined
     }
 
-def export_su2_mesh(grid: Mesh, filepath: str) -> None:
+def export_su2_mesh(grid: Mesh, filepath: str | Path) -> None:
     num_points = grid.num_points
     num_layers = grid.num_layers
     total_nodes = num_points * num_layers
     flat_coords = grid.points.reshape(total_nodes, 2)
-    
-    node_ids = np.arange(total_nodes)
-    nw = grid.num_wake_pts
-    na = grid.num_airfoil_pts
-    
-    # ONLY merge layer 0 (the exact physical boundary of the wake cut)
-    layer = 0
-    for w in range(nw):
-        idx_upper = w * num_layers + layer
-        idx_lower = (num_points - 1 - w) * num_layers + layer
-        node_ids[idx_lower] = node_ids[idx_upper]
-            
-    quads = build_quad_elements(num_points, num_layers)
-    for q in range(len(quads)):
-        quads[q, 1] = node_ids[quads[q, 1]]
-        quads[q, 2] = node_ids[quads[q, 2]]
-        quads[q, 3] = node_ids[quads[q, 3]]
-        quads[q, 4] = node_ids[quads[q, 4]]
-        
-    boundaries = build_boundary_edges(grid)
-    farfield_combined = boundaries["farfield"]
-    airfoil_edges = boundaries["airfoil"]
-    
-    for e in range(len(airfoil_edges)):
-        airfoil_edges[e, 1] = node_ids[airfoil_edges[e, 1]]
-        airfoil_edges[e, 2] = node_ids[airfoil_edges[e, 2]]
-        
-    for e in range(len(farfield_combined)):
-        farfield_combined[e, 1] = node_ids[farfield_combined[e, 1]]
-        farfield_combined[e, 2] = node_ids[farfield_combined[e, 2]]
-        
-    unique_ids, unique_indices = np.unique(node_ids, return_index=True)
-    mapping = {old_id: new_id for new_id, old_id in enumerate(unique_ids)}
-    
-    for q in range(len(quads)):
-        quads[q, 1] = mapping[quads[q, 1]]
-        quads[q, 2] = mapping[quads[q, 2]]
-        quads[q, 3] = mapping[quads[q, 3]]
-        quads[q, 4] = mapping[quads[q, 4]]
-        
-    for e in range(len(airfoil_edges)):
-        airfoil_edges[e, 1] = mapping[airfoil_edges[e, 1]]
-        airfoil_edges[e, 2] = mapping[airfoil_edges[e, 2]]
-        
-    for e in range(len(farfield_combined)):
-        farfield_combined[e, 1] = mapping[farfield_combined[e, 1]]
-        farfield_combined[e, 2] = mapping[farfield_combined[e, 2]]
 
-    with open(filepath, "w") as f:
+    node_ids = np.arange(total_nodes)
+    w = np.arange(grid.num_wake_pts)
+    idx_upper = w * num_layers
+    idx_lower = (num_points - 1 - w) * num_layers
+    node_ids[idx_lower] = node_ids[idx_upper]
+
+    unique_ids, unique_indices, inverse = np.unique(node_ids, return_index=True, return_inverse=True)
+
+    quads = build_quad_elements(num_points, num_layers)
+    quads[:, 1:] = inverse[quads[:, 1:]]
+
+    boundaries = build_boundary_edges(grid)
+    airfoil_edges = boundaries["airfoil"]
+    farfield_combined = boundaries["farfield"]
+    airfoil_edges[:, 1:] = inverse[airfoil_edges[:, 1:]]
+    farfield_combined[:, 1:] = inverse[farfield_combined[:, 1:]]
+
+    with open(filepath, "w", encoding="utf-8") as f:
         f.write("NDIME= 2\n")
         f.write(f"NELEM= {len(quads)}\n")
         np.savetxt(f, quads, fmt="%d")
 
         f.write(f"NPOIN= {len(unique_ids)}\n")
         points_export = np.column_stack((flat_coords[unique_indices], np.arange(len(unique_ids))))
-        np.savetxt(f, points_export, fmt=["%.8f", "%.8f", "%d"])
+        np.savetxt(f, points_export, fmt=["%.10f", "%.10f", "%d"])
 
-        f.write(f"NMARK= 2\n")
-        f.write(f"MARKER_TAG= airfoil\n")
+        f.write("NMARK= 2\n")
+        f.write("MARKER_TAG= airfoil\n")
         f.write(f"MARKER_ELEMS= {len(airfoil_edges)}\n")
         np.savetxt(f, airfoil_edges, fmt="%d")
 
-        f.write(f"MARKER_TAG= farfield\n")
+        f.write("MARKER_TAG= farfield\n")
         f.write(f"MARKER_ELEMS= {len(farfield_combined)}\n")
         np.savetxt(f, farfield_combined, fmt="%d")

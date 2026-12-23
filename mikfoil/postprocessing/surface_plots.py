@@ -1,108 +1,53 @@
 import matplotlib.pyplot as plt
-import pyvista as pv
-import pandas as pd
-import numpy as np
 
 from mikfoil.case import Case
-from mikfoil.data_management.surface_data import load_surface_data
+from mikfoil.data_management.surface_data import read_surface_data
+from mikfoil.postprocessing.plotting import COLORS, style_axis
+
+
+def _plot_surface_pair(
+    case: Case,
+    variable: str,
+    ylabel: str,
+    filename: str,
+    invert_y: bool = False,
+    zero_line: bool = False,
+) -> None:
+    df = read_surface_data(case)
+    su2_df = df[df["source"] == "SU2"]
+    upper = su2_df[su2_df["surface"] == "upper"]
+    lower = su2_df[su2_df["surface"] == "lower"]
+
+    fig, ax = plt.subplots(figsize=(5.4, 3.6), layout="constrained")
+    ax.plot(upper["x"], upper[variable], label="Upper Surface", color=COLORS[0], linestyle="-", linewidth=1.7)
+    ax.plot(lower["x"], lower[variable], label="Lower Surface", color=COLORS[1], linestyle="--", linewidth=1.7)
+    if invert_y:
+        ax.invert_yaxis()
+    if zero_line:
+        ax.axhline(0.0, color="#252525", linestyle="--", linewidth=0.9)
+    style_axis(ax, "x/c [-]", ylabel, legend=True)
+
+    fig.savefig(case.plots_dir / filename, dpi=300)
+    plt.close(fig)
 
 
 def plot_cp(case: Case) -> None:
-    x_upper = load_surface_data(case, source="SU2", surface="upper", variable="x")
-    cp_upper = load_surface_data(case, source="SU2", surface="upper", variable="cp")
-
-    x_lower = load_surface_data(case, source="SU2", surface="lower", variable="x")
-    cp_lower = load_surface_data(case, source="SU2", surface="lower", variable="cp")
-
-    figure, graph = plt.subplots()
-
-    graph.plot(x_upper, cp_upper, label="Upper Surface")
-    graph.plot(x_lower, cp_lower, label="Lower Surface")
-
-    graph.set_xlabel("x/c")
-    graph.set_ylabel("$C_p$")
-    graph.invert_yaxis()
-    graph.grid()
-    graph.legend()
-
-    title = f"Pressure Coefficient | {case.name}"
-    graph.set_title(title)
-
-    figure.savefig(case.plots_dir / "cp.png")
-    plt.close(figure)
+    _plot_surface_pair(case, "cp", "Pressure Coefficient [-]", "cp.png", invert_y=True)
 
 
 def plot_cf(case: Case) -> None:
-    x_upper = load_surface_data(case, source="SU2", surface="upper", variable="x")
-    cf_upper = load_surface_data(case, source="SU2", surface="upper", variable="cf")
-
-    x_lower = load_surface_data(case, source="SU2", surface="lower", variable="x")
-    cf_lower = load_surface_data(case, source="SU2", surface="lower", variable="cf")
-
-    figure, ax = plt.subplots()
-
-    ax.plot(x_upper, cf_upper, label="Upper Surface")
-    ax.plot(x_lower, cf_lower, label="Lower Surface")
-
-    ax.axhline(0, color="black")
-    ax.set_xlabel("x/c")
-    ax.set_ylabel("$C_f$")
-    ax.grid()
-    ax.legend()
-
-    title = f"Skin Friction | {case.name}"
-    ax.set_title(title)
-
-    figure.savefig(case.plots_dir / "cf.png")
-    plt.close(figure)
+    _plot_surface_pair(case, "cf", "Skin Friction Coefficient [-]", "cf.png", zero_line=True)
 
 
 def plot_yplus(case: Case) -> None:
-    x_upper = load_surface_data(case, source="SU2", surface="upper", variable="x")
-    yplus_upper = load_surface_data(case, source="SU2", surface="upper", variable="yplus")
+    _plot_surface_pair(case, "yplus", "y+ [-]", "yplus.png")
 
-    x_lower = load_surface_data(case, source="SU2", surface="lower", variable="x")
-    yplus_lower = load_surface_data(case, source="SU2", surface="lower", variable="yplus")
-
-    figure, ax = plt.subplots()
-
-    ax.plot(x_upper, yplus_upper, label="Upper Surface")
-    ax.plot(x_lower, yplus_lower, label="Lower Surface")
-
-    ax.set_xlabel("x/c")
-    ax.set_ylabel("$y^+$")
-    ax.grid()
-    ax.legend()
-
-    title = f"Y-Plus \n {case.name}"
-    ax.set_title(title)
-
-    figure.savefig(case.plots_dir / "yplus.png")
-    plt.close(figure)
 
 def plot_lm_gamma(case: Case) -> None:
     file_path = case.dir / "surface_data.csv"
-    if not file_path.exists() or "LM_gamma" not in pd.read_csv(file_path, nrows=0).columns:
+    if not file_path.exists():
+        return
+    if "LM_gamma" not in read_surface_data(case).columns:
         return
 
-    x_upper = load_surface_data(case, source="SU2", surface="upper", variable="x")
-    lm_gamma_upper = load_surface_data(case, source="SU2", surface="upper", variable="LM_gamma")
-
-    x_lower = load_surface_data(case, source="SU2", surface="lower", variable="x")
-    lm_gamma_lower = load_surface_data(case, source="SU2", surface="lower", variable="LM_gamma")
-
-    figure, ax = plt.subplots()
-
-    ax.plot(x_upper, lm_gamma_upper, label="Upper Surface")
-    ax.plot(x_lower, lm_gamma_lower, label="Lower Surface")
-
-    ax.set_xlabel("x/c")
-    ax.set_ylabel(r"$\gamma$")
-    ax.grid()
-    ax.legend()
-
-    title = rf"LM $\gamma$ \n {case.name}"
-    ax.set_title(title)
-
-    figure.savefig(case.plots_dir / "lm_gamma.png")
-    plt.close(figure)
+    _plot_surface_pair(case, "LM_gamma", "Intermittency [-]", "lm_gamma.png")

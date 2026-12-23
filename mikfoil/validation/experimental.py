@@ -1,35 +1,63 @@
-import pandas as pd
 from pathlib import Path
 
-from mikfoil.case import Case, MeshConfig
+import numpy as np
+import pandas as pd
 
-
+from mikfoil.case import Case
+from mikfoil.data_management.surface_data import read_surface_data, split_surface_by_leading_edge
 
 
 def read_experimental_surface_data(case: Case) -> pd.DataFrame:
-    file_path = case.experimental_data_file
-
-    experimental_data = pd.read_csv(file_path, names=["x", "cp"], skiprows=1, usecols=[0, 1])
-
+    experimental_data = pd.read_csv(
+        Path(case.experimental_data_file),
+        names=["x", "cp"],
+        skiprows=1,
+        usecols=[0, 1],
+    )
+    experimental_data["x"] = pd.to_numeric(experimental_data["x"], errors="coerce")
+    experimental_data["cp"] = pd.to_numeric(experimental_data["cp"], errors="coerce")
+    experimental_data = experimental_data.dropna(subset=["x", "cp"]).reset_index(drop=True)
     experimental_data["source"] = "EXPERIMENT"
-    experimental_data = _split_experimental_data(experimental_data)
-
-    return experimental_data
+    return split_surface_by_leading_edge(experimental_data)
 
 
-def _split_experimental_data(surface_data: pd.DataFrame) -> pd.DataFrame:
-    '''Splits surface data into upper and lower basing on the format in which aspire data is defined'''
-    tagged_data = surface_data.copy()
+def compute_experimental_cp_rmse(case: Case) -> tuple[float | None, float | None]:
+    """Computes surface-split interpolated Cp RMSE against EXPERIMENT for SU2 and XFOIL."""
+    surface_file = case.dir / "surface_data.csv"
+    if not surface_file.exists():
+        return None, None
 
-    leading_edge_index = tagged_data["x"].idxmin()
+    df = read_surface_data(case)
+    df["x"] = pd.to_numeric(df["x"], errors="coerce")
+    df["cp"] = pd.to_numeric(df["cp"], errors="coerce")
+    df = df.dropna(subset=["x", "cp"])
+    exp_df = df[df["source"] == "EXPERIMENT"]
+    if exp_df.empty:
+        return None, None
 
-    is_upper_surface = tagged_data.index <= leading_edge_index
-    is_lower_surface = tagged_data.index > leading_edge_index
+    def _rmse_for_source(source_name: str) -> float | None:
+        src_df = df[df["source"] == source_name]
+        if src_df.empty:
+            return None
 
-    tagged_data.loc[is_upper_surface, "surface"] = "upper"
-    tagged_data.loc[is_lower_surface, "surface"] = "lower"
+        sq_errs = []
+        for surface in ("upper", "lower"):
+            es = exp_df[exp_df["surface"] == surface]
+            ms = src_df[src_df["surface"] == surface]
+            if es.empty or ms.empty:
+                continue
 
-    tagged_data = tagged_data.sort_values(by="x")
-    tagged_data = tagged_data.reset_index(drop=True)
+            ms_sorted = ms.groupby("x", as_index=False)["cp"].mean().sort_values("x")
+            in_span = (es["x"] >= ms_sorted["x"].iloc[0]) & (es["x"] <= ms_sorted["x"].iloc[-1])
+            es_in = es[in_span]
+            if es_in.empty:
+                continue
 
-    return tagged_data
+            cp_interp = np.interp(es_in["x"], ms_sorted["x"], ms_sorted["cp"])
+            sq_errs.append((cp_interp - es_in["cp"].to_numpy()) ** 2)
+
+        if not sq_errs:
+            return None
+        return float(np.sqrt(np.mean(np.concatenate(sq_errs))))
+
+    return _rmse_for_source("SU2"), _rmse_for_source("xfoil")

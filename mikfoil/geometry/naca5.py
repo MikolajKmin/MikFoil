@@ -14,7 +14,10 @@ NACA5_PARAMS = {
 
 
 def get_naca5_constants(p_val: int, q_val: int, lift_coefficient: int) -> Tuple[float, float, float]:
-    r_const, k1_base, k2_k1_ratio = NACA5_PARAMS[(p_val, q_val)]
+    key = (p_val, q_val)
+    if key not in NACA5_PARAMS:
+        raise ValueError(f"Unsupported NACA 5-digit camber parameters (p={p_val}, q={q_val}).")
+    r_const, k1_base, k2_k1_ratio = NACA5_PARAMS[key]
     lift_scale = lift_coefficient / 2.0
     k1_scaled = k1_base * lift_scale
 

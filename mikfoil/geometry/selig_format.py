@@ -28,6 +28,8 @@ def _parse_selig(lines: list, true_name: str, chord: float) -> Tuple[str, np.nda
 
     upper = points[: le_idx + 1].copy()[::-1]
     lower = points[le_idx:].copy()
+    if np.mean(upper[:, 1]) < np.mean(lower[:, 1]):
+        upper, lower = lower, upper
 
     return true_name, upper * chord, lower * chord
 

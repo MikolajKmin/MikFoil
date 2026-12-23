@@ -1,9 +1,9 @@
 from pathlib import Path
-from typing import List
 
 from mikfoil.case import Case, MeshConfig
 
-def create_validation_cases(aspire_folder: Path) -> List[Case]:
+
+def create_validation_cases(aspire_folder: Path) -> list[Case]:
     """Looks through a folder for all .csv files satisfying naming convention of aspire airfoil cases"""
     cases = []
     aspire_files = aspire_folder.rglob("*.csv")
