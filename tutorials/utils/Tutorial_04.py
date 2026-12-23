@@ -101,12 +101,13 @@ def plot_orthogonal_splines(geom: AirfoilGeometry, config: MeshConfig):
 
     D_vec = farfield - points
     D_avg = np.mean(np.linalg.norm(D_vec, axis=1))
+    tangent_scale = min(D_avg, 20.0 * chord)
     radial_growth = 1.0 + (config.radial_growth_rate - 1.0) / config.fineness
 
-    t = geometric_spacing(config.first_layer_height, D_avg, radial_growth)
+    t = geometric_spacing(config.first_layer_height, tangent_scale, radial_growth)
     
     if getattr(config, "use_normals", True):
-        front_mesh = orthogonal_splines(points, farfield, normals, t, D_avg)
+        front_mesh = orthogonal_splines(points, farfield, normals, t, tangent_scale)
     else:
         from mikfoil.meshing.interpolation import linear_splines
         front_mesh = linear_splines(points, farfield, t)

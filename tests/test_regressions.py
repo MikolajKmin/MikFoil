@@ -6,6 +6,7 @@ import pytest
 
 from mikfoil import Case, MeshConfig, cases_from_yaml
 from mikfoil.data_management.history_data import extract_aero_coefficients
+from mikfoil.validation.xfoil import read_XFOIL_surface_data
 from mikfoil.geometry.naca5 import NACA5_PARAMS, compute_naca5_camber
 
 
@@ -55,3 +56,22 @@ def test_moment_uses_the_nose_up_convention(tmp_path: Path) -> None:
     case.setup()
     pd.DataFrame({"CL": [0.4], "CD": [0.01], "CMz": [0.1]}).to_csv(case.su2_dir / "history.csv", index=False)
     assert extract_aero_coefficients(case)[2] == pytest.approx(-0.1)
+
+
+@pytest.mark.parametrize(
+    "cp_text",
+    [
+        "NACA 0012\n alfa = 2.0\n#  x  y  Cp\n 1.0 0.00 0.2\n 0.0 0.00 1.0\n 1.0 -0.00 0.1\n",
+        "#  x  Cp\n 1.0 0.2\n 0.0 1.0\n 1.0 0.1\n",
+    ],
+)
+def test_reads_cp_files_of_different_xfoil_builds(tmp_path: Path, cp_text: str) -> None:
+    case = Case("NACA0012", 2.0, 0.1, 3e6, project_dir=tmp_path)
+    case.setup()
+    (case.validation_dir / "xfoil_cp.txt").write_text(cp_text, encoding="utf-8")
+    (case.validation_dir / "xfoil_dump.txt").write_text(
+        "# s x y Ue Dstar Theta Cf H\n"
+        "0 1.0 0.00 0.9 0 0 0.002 2\n1 0.0 0.00 0.0 0 0 0.000 2\n2 1.0 -0.00 0.9 0 0 0.003 2\n",
+        encoding="utf-8",
+    )
+    assert read_XFOIL_surface_data(case)["cp"].tolist() == [1.0]

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from mikfoil.case import Case, MeshConfig
+from mikfoil.case import Case
 
 
 def create_validation_cases(aspire_folder: Path) -> list[Case]:
@@ -15,6 +15,7 @@ def create_validation_cases(aspire_folder: Path) -> list[Case]:
         cases.append(case)
     return cases
 
+
 def read_validation_case(aspire_file: Path) -> Case:
     """Parses an experimental Aspire CSV file to generate a Case object."""
     file_stem = aspire_file.stem
@@ -26,15 +27,10 @@ def read_validation_case(aspire_file: Path) -> Case:
     mach, remaining = remaining.split("_Re", maxsplit=1)
     reynolds = remaining.split("_", maxsplit=1)[0]
 
-    mesh_config = MeshConfig()
-
-    case = Case(
+    return Case(
         airfoil=airfoil,
         aoa=float(aoa),
         mach=float(mach),
         reynolds=float(reynolds),
         experimental_data_file=aspire_file.resolve(),
-        mesh_config=mesh_config,
     )
-
-    return case

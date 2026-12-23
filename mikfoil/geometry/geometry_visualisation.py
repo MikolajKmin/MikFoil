@@ -24,8 +24,8 @@ def plot_airfoil(
     lower_x = geometry.lower_surface[:, 0]
     lower_y = geometry.lower_surface[:, 1]
 
-    ax.plot(upper_x, upper_y, color=COLORS[0], linestyle="-", linewidth=1.7, label="Upper Surface")
-    ax.plot(lower_x, lower_y, color=COLORS[1], linestyle="-", linewidth=1.7, label="Lower Surface")
+    ax.plot(upper_x, upper_y, color=COLORS[0], linestyle="-", linewidth=1.7, label="Upper surface")
+    ax.plot(lower_x, lower_y, color=COLORS[1], linestyle="-", linewidth=1.7, label="Lower surface")
     ax.set_aspect("equal", adjustable="datalim")
     style_axis(ax, "x [m]", "y [m]", legend=True)
 
