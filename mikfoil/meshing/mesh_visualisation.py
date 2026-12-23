@@ -8,13 +8,15 @@ from mikfoil.meshing.mesh_types import Mesh
 def visualize_mesh_interactive(grid: Mesh) -> None:
     """Opens an interactive mesh GUI."""
     structured = grid.to_pyvista()
-    pv.set_jupyter_backend("trame")
 
     plotter = pv.Plotter()
     plotter.enable_2d_style()
     plotter.enable_parallel_projection()
     plotter.add_mesh(structured, show_edges=True, color="white", edge_color="black", line_width=0.5, lighting=False)
     plotter.view_xy()
+    plotter.camera.focal_point = (0.5, 0.0, 0.0)
+    plotter.camera.position = (0.5, 0.0, 1.0)
+    plotter.camera.parallel_scale = 0.6
     plotter.show()
 
 
