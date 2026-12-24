@@ -38,7 +38,7 @@ def _plot_comparison(
         ax.plot(x_xfoil, y_xfoil, label="XFOIL", color=COLORS[1], linestyle="--", linewidth=1.7)
 
     if variable in df.columns:
-        exp_df = df[df["source"] == "EXPERIMENT"]
+        exp_df = df[df["source"] == "EXPERIMENT"].dropna(subset=[variable])
         if not closed_loop:
             exp_df = exp_df[exp_df["surface"] == "upper"]
         if len(exp_df) > 0:
