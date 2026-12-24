@@ -19,5 +19,5 @@ cases:
   reynolds: 300000.0
   mesh_config:
     fineness: 1.5
-  su2_config: transition
+  su2_config: incompressible
   project_dir: Tutorial_Cases/Tutorial_05
