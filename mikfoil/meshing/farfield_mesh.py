@@ -5,9 +5,12 @@ def build_farfield_curve(x_te: float, x_center: float, radius: float, num_upper:
     total_points = num_upper + num_lower - 1
     straight_length = x_te - x_center
     arc_length = np.pi * radius
+    half_length = straight_length + 0.5 * arc_length
     total_length = straight_length + arc_length + straight_length
-    
-    s = np.linspace(0, total_length, total_points)
+
+    s_upper = np.linspace(0.0, half_length, num_upper)
+    s_lower = np.linspace(half_length, total_length, num_lower)[1:]
+    s = np.concatenate([s_upper, s_lower])
     ff = np.zeros((total_points, 2))
     
     mask1 = s <= straight_length
@@ -25,8 +28,5 @@ def build_farfield_curve(x_te: float, x_center: float, radius: float, num_upper:
     overshoot = s[mask3] - straight_length - arc_length
     ff[mask3, 0] = x_center + overshoot
     ff[mask3, 1] = -radius
-    
-    ff_upper = ff[:num_upper]
-    ff_lower = ff[num_upper:]
-    
-    return np.vstack([ff_upper, ff_lower])
+
+    return ff

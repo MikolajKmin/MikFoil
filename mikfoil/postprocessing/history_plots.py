@@ -1,34 +1,22 @@
-import pandas as pd
 from matplotlib import pyplot as plt
 
-from mikfoil.data_management.history_data import read_history_data
 from mikfoil.case import Case
+from mikfoil.data_management.history_data import read_history_data
+from mikfoil.postprocessing.plotting import COLORS, style_axis
 
 
 def plot_convergence(case: Case) -> None:
     history_df = read_history_data(case)
     iterations = history_df["Inner_Iter"]
-    lift = history_df["CL"]
-    drag = history_df["CD"]
+    # The start-up transient is orders of magnitude larger than what is left to converge.
+    settled = history_df.iloc[len(history_df) // 5 :]
 
-    figure, lift_axis = plt.subplots()
+    fig, axes = plt.subplots(2, 1, figsize=(5.4, 4.8), sharex=True, layout="constrained")
+    for ax, column, ylabel, color in zip(axes, ("CL", "CD"), ("Lift coefficient", "Drag coefficient"), COLORS):
+        margin = 0.1 * (settled[column].max() - settled[column].min()) + 1e-6
+        ax.plot(iterations, history_df[column], color=color, linewidth=1.7)
+        style_axis(ax, "", ylabel, ylim=(settled[column].min() - margin, settled[column].max() + margin))
+    axes[1].set_xlabel("Iteration", fontsize=10)
 
-    lift_axis.plot(iterations, lift, color="tab:blue")
-    lift_axis.set_yscale("symlog", linthresh=0.1)
-    lift_axis.set_xlabel("Iterations")
-    lift_axis.set_ylabel("Lift Coefficient ($C_L$)", color="tab:blue")
-    lift_axis.tick_params(axis="y", labelcolor="tab:blue")
-    lift_axis.grid()
-
-    drag_axis = lift_axis.twinx()
-    drag_axis.plot(iterations, drag, color="tab:red")
-    drag_axis.set_yscale("symlog", linthresh=0.001)
-    drag_axis.set_ylabel("Drag Coefficient ($C_D$)", color="tab:red")
-    drag_axis.tick_params(axis="y", labelcolor="tab:red")
-
-    title = f"Aerodynamic Convergence | {case.name}"
-    lift_axis.set_title(title)
-
-    figure.tight_layout()
-    figure.savefig(case.plots_dir / "convergence.png")
-    plt.close(figure)
+    fig.savefig(case.plots_dir / "convergence.png", dpi=300)
+    plt.close(fig)

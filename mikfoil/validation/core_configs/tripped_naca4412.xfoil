@@ -1,0 +1,19 @@
+LOAD {{ case.airfoil_name }}.dat
+PANE
+OPER
+VISC {{ case.reynolds }}
+MACH {{ case.mach }}
+VPAR
+XTR 0.025 0.103
+
+ITER 250
+{% if case.aoa > 4.0 %}ASEQ 0 {{ "%.2f"|format(case.aoa - 2.0) }} 2
+{% elif case.aoa < -4.0 %}ASEQ 0 {{ "%.2f"|format(case.aoa + 2.0) }} -2
+{% endif %}PACC
+xfoil_polar.txt
+
+ALFA {{ case.aoa }}
+CPWR xfoil_cp.txt
+DUMP xfoil_dump.txt
+
+QUIT

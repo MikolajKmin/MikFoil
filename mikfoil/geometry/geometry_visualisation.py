@@ -1,38 +1,39 @@
-"""just simple 2d plot of airfoil shape"""
-import matplotlib.pyplot as plt
-from typing import Optional
 from pathlib import Path
+from typing import Optional
+
+import matplotlib.pyplot as plt
+
+from mikfoil.postprocessing.plotting import COLORS, style_axis
 
 from .geometry_types import AirfoilGeometry
 
-def plot_airfoil(geometry: AirfoilGeometry, show: Optional[bool] = None, filepath: Optional[str | Path] = None) -> None:
+
+def plot_airfoil(
+    geometry: AirfoilGeometry,
+    show: Optional[bool] = None,
+    filepath: Optional[str | Path] = None,
+) -> None:
     """Plots the upper and lower 2D surfaces of the airfoil."""
     if show is None:
         show = filepath is None
-        
-    plt.figure(figsize=(10, 4))
-    
-    # Extract coordinates
+
+    fig, ax = plt.subplots(figsize=(6.5, 2.6), layout="constrained")
+
     upper_x = geometry.upper_surface[:, 0]
     upper_y = geometry.upper_surface[:, 1]
     lower_x = geometry.lower_surface[:, 0]
     lower_y = geometry.lower_surface[:, 1]
-    
-    # Plot surfaces
-    plt.plot(upper_x, upper_y, 'b-', label='Upper Surface', linewidth=2)
-    plt.plot(lower_x, lower_y, 'r-', label='Lower Surface', linewidth=2)
-    
-    # Formatting
-    plt.title(f"Airfoil Geometry (Chord: {geometry.chord} m)")
-    plt.xlabel("x [m]")
-    plt.ylabel("y [m]")
-    plt.axis("equal")
-    plt.grid(True, linestyle='--', alpha=0.7)
-    plt.legend()
-    
+
+    ax.plot(upper_x, upper_y, color=COLORS[0], linestyle="-", linewidth=1.7, label="Upper surface")
+    ax.plot(lower_x, lower_y, color=COLORS[1], linestyle="-", linewidth=1.7, label="Lower surface")
+    ax.set_aspect("equal", adjustable="datalim")
+    style_axis(ax, "x [m]", "y [m]", legend=True)
+
     if filepath:
-        plt.savefig(filepath, bbox_inches='tight', dpi=300)
-    
+        out_file = Path(filepath)
+        out_file.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(out_file, dpi=300)
+
     if show:
         plt.show()
-    plt.close()
+    plt.close(fig)

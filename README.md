@@ -1,53 +1,98 @@
 # MikFoil
 
-MikFoil is a Python library designed to automate the repeatable phases of 2D airfoil Computational Fluid Dynamics (CFD). It provides full control over modeling decisions while remaining incredibly easy to use.
+MikFoil is a Python library that automates the repeatable parts of 2D airfoil CFD: meshing, running [SU2](https://su2code.github.io/), postprocessing, and comparison with XFOIL and experiments. Every setting stays in plain Python and plain-text SU2 configs, so you can see and change what is being solved.
 
-![NACA 23012 Mesh](tutorials/Tutorial_Cases/Tutorial_03/cases/NACA23012_AoA_8_M_0.15_Re_3e06/contours/mesh_near.png)
-![NACA 23012 Mach Contour](tutorials/Tutorial_Cases/Tutorial_03/cases/NACA23012_AoA_8_M_0.15_Re_3e06/contours/contour_mach.png)
+![Mesh around NACA 23012](docs/assets/mesh_near.png)
+![Mach number around NACA 23012](docs/assets/contour_mach.png)
 
-## Core Capabilities
+## What it does
 
-- **Custom Mesher:** Generates structured, mapped meshes for any airfoil (using NACA number or `.dat` files) in seconds. Mesh parameters are fully tunable.
-- **Simulation Automation:** Automates CFD simulation setup and orchestration using the SU2 solver.
-- **Batch Processing:** Scales seamlessly for large automated batches, mesh independence studies, and validating CFD models against experimental data.
-- **Postprocessing & Validation:** Automates the most common airfoil postprocessing tasks and provides tools for quick result validation.
-
-## Prerequisites
-
-MikFoil relies on the **SU2 CFD solver** for flowfield computations. **You must install SU2 to run simulations.**
-
-* [SU2 Official Website](https://su2code.github.io/)
-* [SU2 Download & Installation Guide](https://su2code.github.io/download.html)
-
-Make sure the SU2 executable is in your system path, or set the `SU2_CFD_PATH` environment variable.
+- **Meshing:** structured C-grids for NACA 4- and 5-digit airfoils or any `.dat` file, with the first layer sized for a target y+. Can be used on its own.
+- **Simulation:** fills a readable SU2 config template from a `Case` and runs it.
+- **Batches:** a sweep is a `for` loop over `Case` objects, or a YAML file.
+- **Results:** every case gets its own folder with the mesh, config, logs, surface data, plots and a summary, including whether the run converged.
 
 ## Installation
 
 ```bash
-pip install mikfoil
+pip install git+https://github.com/MikolajKmin/MikFoil.git
 ```
 
-## Getting Started
+For the tutorials, clone the repository and install the extra packages:
 
-A set of 11 Jupyter Notebook tutorials is included to guide you through using the library. You can also run a quick start case:
+```bash
+git clone https://github.com/MikolajKmin/MikFoil.git
+cd MikFoil
+pip install -e ".[tutorials]"
+```
+
+The solvers are installed separately:
+
+- **SU2 (needed for simulations):** install [SU2 v8](https://su2code.github.io/download.html) and add its `bin/` folder to `PATH`, or set `SU2_CFD_PATH`. An MPI build runs in parallel when `mpiexec` is available.
+- **XFOIL (optional):** add `xfoil` to `PATH` or set `XFOIL_PATH`. Without it the comparison is skipped. On Linux, XFOIL needs a display; on a server, run it under `xvfb`.
+
+## Usage
+
+### One case
 
 ```python
-from mikfoil.case import Case, MeshConfig
-from mikfoil.main import execute_case
+from mikfoil import Case, execute_case
 
-# Define physical boundary conditions and mesh parameters
-case = Case(
-    airfoil='naca_2412',
-    aoa=2.0,
-    mach=0.15,
-    reynolds=1e6,
-    mesh_config=MeshConfig(visualise=False),
-    su2_config='default',
-    target_y_plus=1.0,
-    restart=False,
-    suffix='example'
-)
-
-# Execute the full CFD pipeline: meshing, SU2 solver, and post-processing
+case = Case(airfoil="NACA2412", aoa=2.0, mach=0.15, reynolds=1e6)
 execute_case(case)
+
+print(case.results.cl, case.results.cd, case.results.converged)
 ```
+
+### A sweep
+
+```python
+import copy
+
+for aoa in [0, 2, 4, 6, 8]:
+    new_case = copy.deepcopy(case)
+    new_case.aoa = aoa
+    execute_case(new_case)
+```
+
+A finished case is not run again. If you change a setting that is not part of the folder name, such as the mesh, give the case a `suffix`; MikFoil stops rather than mixing two setups in one folder.
+
+### Only the mesh
+
+```python
+from mikfoil import MeshConfig, create_airfoil, export_su2_mesh, first_layer_from_yplus, generate_mesh
+
+config = MeshConfig(first_layer_height=first_layer_from_yplus(3e6, y_plus=1.0, chord=1.0))
+airfoil = create_airfoil("NACA 0012", config)
+export_su2_mesh(generate_mesh(airfoil, config), "naca0012.su2")
+```
+
+## SU2 configs
+
+| `su2_config` | Solver | Use |
+|---|---|---|
+| `default` | compressible RANS, SST | attached subsonic flow |
+| `separated` | compressible RANS, SST, limiter on | strong separation |
+| `incompressible` | incompressible RANS, SST | low Mach number |
+| `transition` | incompressible RANS, SST + Langtry-Menter | laminar-turbulent transition at low Mach number |
+
+To use your own, copy one of the [templates](mikfoil/su2/core_configs), edit it and pass its path as `su2_config`.
+
+## Limits
+
+Steady 2D RANS on single-element airfoils. Open trailing edges are closed. Results past stall should not be trusted, and `converged` should be checked before using any number.
+
+## Tutorials
+
+The notebooks in [`tutorials/`](tutorials) go step by step from meshing (1, 2, 4) and single runs (3) to batches (5), polars (6), comparison with experiments (7), transition (8) and custom configs (9).
+
+## Tests
+
+```bash
+pip install pytest
+pytest
+```
+
+## License
+
+MIT. SU2 and XFOIL are separate programs with their own licenses.

@@ -3,7 +3,7 @@ from mikfoil.geometry.geometry_types import AirfoilGeometry
 from mikfoil.case import MeshConfig
 from mikfoil.meshing.airfoil_normals import get_airfoil_normals
 from mikfoil.meshing.farfield_mesh import build_farfield_curve
-from mikfoil.meshing.mesh_math import smooth_geometric_spacing
+from mikfoil.meshing.mesh_math import geometric_spacing
 from mikfoil.meshing.interpolation import orthogonal_splines
 import math
 import pyvista as pv
@@ -101,13 +101,13 @@ def plot_orthogonal_splines(geom: AirfoilGeometry, config: MeshConfig):
 
     D_vec = farfield - points
     D_avg = np.mean(np.linalg.norm(D_vec, axis=1))
-    
-    s_tangent = np.mean(np.linalg.norm(np.diff(farfield, axis=0), axis=1))
-    
-    t = smooth_geometric_spacing(config.first_layer_height, s_tangent, D_avg)
+    tangent_scale = min(D_avg, 20.0 * chord)
+    radial_growth = 1.0 + (config.radial_growth_rate - 1.0) / config.fineness
+
+    t = geometric_spacing(config.first_layer_height, tangent_scale, radial_growth)
     
     if getattr(config, "use_normals", True):
-        front_mesh = orthogonal_splines(points, farfield, normals, t, D_avg)
+        front_mesh = orthogonal_splines(points, farfield, normals, t, tangent_scale)
     else:
         from mikfoil.meshing.interpolation import linear_splines
         front_mesh = linear_splines(points, farfield, t)

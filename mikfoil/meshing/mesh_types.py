@@ -1,5 +1,8 @@
 from dataclasses import dataclass
+
 import numpy as np
+import pyvista as pv
+
 
 @dataclass
 class Mesh:
@@ -14,3 +17,8 @@ class Mesh:
     @property
     def num_layers(self) -> int:
         return self.points.shape[1]
+
+    def to_pyvista(self) -> pv.StructuredGrid:
+        x = self.points[:, :, 0]
+        y = self.points[:, :, 1]
+        return pv.StructuredGrid(x, y, np.zeros_like(x))
