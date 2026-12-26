@@ -9,8 +9,10 @@ MikFoil is a Python library that automates the repeatable parts of 2D airfoil CF
 
 - **Meshing:** structured C-grids for NACA 4- and 5-digit airfoils or any `.dat` file, with the first layer sized for a target y+. Can be used on its own.
 - **Simulation:** fills a readable SU2 config template from a `Case` and runs it.
-- **Batches:** a sweep is a `for` loop over `Case` objects, or a YAML file.
-- **Results:** every case gets its own folder with the mesh, config, logs, surface data, plots and a summary, including whether the run converged.
+- **Studies:** a mesh study, a sweep or a comparison of models is a `for` loop over `Case` objects.
+- **Comparison:** XFOIL runs for the same conditions, and measured pressure can be added to the same plots.
+
+The parts can be used separately. The mesher, for example, doesn't need SU2.
 
 ## Installation
 
@@ -44,18 +46,31 @@ execute_case(case)
 print(case.results.cl, case.results.cd, case.results.converged)
 ```
 
-### A sweep
+Everything that was used and calculated stays in one folder, so it can be opened and checked:
+
+```
+cases/NACA2412_AoA_2_M_0.15_Re_1e06/
+    case_inputs.yaml     all settings of the case
+    case_data.yaml       lift, drag, y+, run time, and whether the run converged
+    surface_data.csv     pressure and friction from SU2, XFOIL and the experiment
+    su2/                 mesh, SU2 config, solver log, convergence history, flowfield
+    validation/          XFOIL commands, log and output, comparison plots
+    plots/  contours/    pictures of the results and of the mesh
+```
+
+### A study
 
 ```python
 import copy
 
-for aoa in [0, 2, 4, 6, 8]:
+for fineness in [0.5, 1, 1.5]:
     new_case = copy.deepcopy(case)
-    new_case.aoa = aoa
+    new_case.mesh_config.fineness = fineness
+    new_case.suffix = f"fineness_{fineness}"
     execute_case(new_case)
 ```
 
-A finished case is not run again. If you change a setting that is not part of the folder name, such as the mesh, give the case a `suffix`; MikFoil stops rather than mixing two setups in one folder.
+The same loop works for the angle of attack, the airfoil or the SU2 config. The folder name has the airfoil, angle, Mach and Reynolds number. If you change something else, give the case a `suffix`, because MikFoil stops rather than mixing two setups in one folder. A finished SU2 run is not repeated.
 
 ### Only the mesh
 
@@ -80,11 +95,16 @@ To use your own, copy one of the [templates](mikfoil/su2/core_configs), edit it 
 
 ## Limits
 
-Steady 2D RANS on single-element airfoils. Open trailing edges are closed. Results past stall should not be trusted, and `converged` should be checked before using any number.
+Steady 2D RANS on single-element airfoils. Open trailing edges are closed. Results past stall should not be trusted. Check `converged` before using any number.
 
 ## Tutorials
 
-The notebooks in [`tutorials/`](tutorials) go step by step from meshing (1, 2, 4) and single runs (3) to batches (5), polars (6), comparison with experiments (7), transition (8) and custom configs (9).
+1. [Meshing](tutorials/01_Meshing.ipynb): NACA airfoils, airfoils from a file, export
+2. [Meshing algorithm](tutorials/02_Meshing_algorithm.ipynb): how the mesh is made, step by step
+3. [Running a simulation](tutorials/03_Running_a_simulation.ipynb): one case and its folder
+4. [Studies in loops](tutorials/04_Studies_in_loops.ipynb): mesh study, angle of attack sweep, batch from a file
+5. [Comparing with experiments](tutorials/05_Comparing_with_experiments.ipynb): cases made from a folder of measurements
+6. [Choosing the model](tutorials/06_Choosing_the_model.ipynb): laminar-turbulent transition and your own SU2 config
 
 ## Tests
 
