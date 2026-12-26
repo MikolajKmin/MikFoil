@@ -1,50 +1,41 @@
-import pyvista as pv
-import numpy as np
 from pathlib import Path
+
+import pyvista as pv
+
 from mikfoil.meshing.mesh_types import Mesh
 
-def _create_structured_pv_grid(grid: Mesh) -> pv.StructuredGrid:
 
-    pts = grid.points
-    x = pts[:, :, 0]
-    y = pts[:, :, 1]
-    z = np.zeros_like(x)
-    return pv.StructuredGrid(x, y, z)
-
-def visualize_mesh_interactive(grid: Mesh) -> None:
-    """Opens an interactive mesh GUI."""
-    structured = _create_structured_pv_grid(grid)
-    
-    pv.set_jupyter_backend('trame')
-        
-    plotter = pv.Plotter()
+def visualize_mesh_interactive(mesh: Mesh) -> None:
+    """Opens a window, or a widget in a notebook, where the mesh can be moved and zoomed."""
+    plotter = _plot_mesh(mesh)
     plotter.enable_2d_style()
     plotter.enable_parallel_projection()
-    plotter.add_mesh(structured, show_edges=True, color="white", edge_color="black", line_width=0.5, lighting=False)
-    plotter.view_xy()
-    # plotter.add_title("Generated Mesh")
+    plotter.camera.focal_point = (0.5, 0.0, 0.0)
+    plotter.camera.position = (0.5, 0.0, 1.0)
+    plotter.camera.parallel_scale = 0.6
     plotter.show()
 
-def export_mesh_plot_near(grid: Mesh, out_path: str | Path) -> None:
-    """Exports a PNG of the near-field mesh."""
-    structured = _create_structured_pv_grid(grid)
-    
-    mesh_viewer = pv.Plotter(off_screen=True)
-    mesh_viewer.add_mesh(structured, show_edges=True, color="white", edge_color="black", line_width=0.5)
-    mesh_viewer.view_xy()
-    mesh_viewer.camera.position = (0.5, 0.0, 3.5)
-    mesh_viewer.camera.focal_point = (0.5, 0.0, 0.0)
-    mesh_viewer.screenshot(str(out_path))
-    mesh_viewer.close()
 
-def export_mesh_plot_far(grid: Mesh, out_path: str | Path) -> None:
-    """Exports a PNG of the far-field mesh."""
-    structured = _create_structured_pv_grid(grid)
-    
-    mesh_viewer = pv.Plotter(off_screen=True)
-    mesh_viewer.add_mesh(structured, show_edges=True, color="white", edge_color="black", line_width=0.5)
-    mesh_viewer.view_xy()
-    mesh_viewer.camera.position = (0.5, 0.0, 40.0)
-    mesh_viewer.camera.focal_point = (0.5, 0.0, 0.0)
-    mesh_viewer.screenshot(str(out_path))
-    mesh_viewer.close()
+def export_mesh_plot_near(mesh: Mesh, filepath: str | Path) -> None:
+    """Saves a picture of the mesh around the airfoil."""
+    plotter = _plot_mesh(mesh, off_screen=True)
+    plotter.camera.position = (0.5, 0.0, 3.5)
+    plotter.camera.focal_point = (0.5, 0.0, 0.0)
+    plotter.screenshot(filepath)
+    plotter.close()
+
+
+def export_mesh_plot_far(mesh: Mesh, filepath: str | Path) -> None:
+    """Saves a picture of the whole mesh."""
+    plotter = _plot_mesh(mesh, off_screen=True)
+    plotter.screenshot(filepath)
+    plotter.close()
+
+
+def _plot_mesh(mesh: Mesh, off_screen: bool = False) -> pv.Plotter:
+    plotter = pv.Plotter(off_screen=off_screen or None)
+    plotter.add_mesh(
+        mesh.to_pyvista(), show_edges=True, color="white", edge_color="black", line_width=0.5, lighting=False
+    )
+    plotter.view_xy()
+    return plotter

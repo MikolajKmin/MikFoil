@@ -1,40 +1,26 @@
 from pathlib import Path
-from typing import List
 
-from mikfoil.case import Case, MeshConfig
+from mikfoil.case import Case
 
-def create_validation_cases(aspire_folder: Path) -> List[Case]:
-    """Looks through a folder for all .csv files satisfying naming convention of aspire airfoil cases"""
-    cases = []
-    aspire_files = aspire_folder.rglob("*.csv")
 
-    for aspire_file in aspire_files:
-        if "coordinates" in aspire_file.stem:
-            continue
-        case = read_validation_case(aspire_file)
-        cases.append(case)
-    return cases
+def create_validation_cases(folder: str | Path) -> list[Case]:
+    """Creates a case for every measurement in a folder with the file names of the ASPIRE database."""
+    files = sorted(Path(folder).rglob("*.csv"))
+    return [read_validation_case(file) for file in files if "coordinates" not in file.stem]
 
-def read_validation_case(aspire_file: Path) -> Case:
-    """Parses an experimental Aspire CSV file to generate a Case object."""
-    file_stem = aspire_file.stem
 
-    airfoil, remaining = file_stem.split("_A", maxsplit=1)
-    airfoil = airfoil.replace(" ", "_")
-    aoa, remaining = remaining.split("_M", maxsplit=1)
-    aoa = aoa.replace("m", "-")
-    mach, remaining = remaining.split("_Re", maxsplit=1)
-    reynolds = remaining.split("_", maxsplit=1)[0]
+def read_validation_case(file: str | Path) -> Case:
+    """Reads the conditions from a name such as 'NACA 0012_Am2.0_M0.3_Re3e6_A_TM100526.csv', where m is a minus."""
+    file = Path(file)
+    airfoil, conditions = file.stem.split("_A", maxsplit=1)
+    aoa, conditions = conditions.split("_M", maxsplit=1)
+    mach, conditions = conditions.split("_Re", maxsplit=1)
+    reynolds = conditions.split("_")[0]
 
-    mesh_config = MeshConfig()
-
-    case = Case(
-        airfoil=airfoil,
-        aoa=float(aoa),
+    return Case(
+        airfoil=airfoil.replace(" ", "_"),
+        aoa=float(aoa.replace("m", "-")),
         mach=float(mach),
         reynolds=float(reynolds),
-        experimental_data_file=aspire_file.resolve(),
-        mesh_config=mesh_config,
+        experimental_data_file=file.resolve(),
     )
-
-    return case

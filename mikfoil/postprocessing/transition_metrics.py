@@ -1,57 +1,57 @@
 """
-Flow Separation and Transition Module
+Finds separation, reattachment and transition from the skin friction cf along one surface.
 
-Physics Context:
-- LM_gamma (Intermittency): The primary variable in the Langtry-Menter (gamma-Re_theta) model. 
-  It ranges from 0 (laminar) to 1 (fully turbulent). It models natural, bypass, and wake-induced transition.
-- LM_gamma_eff (Effective Intermittency): Incorporates both the base intermittency and the 
-  separation-induced intermittency to give the final value used to scale the turbulence production.
-- LM_gamma_sep (Separation Intermittency): Specifically models transition due to laminar separation bubbles.
-  When this value goes above 0, it indicates that the flow has separated laminarly and is transitioning.
+- Where cf is negative the flow goes backwards, so the boundary layer is separated.
+- The transition model gives no position of transition. Its intermittency can't be read at the wall either, because
+  it stays close to zero there. Transition is taken as the point where cf rises fastest: inside the separation bubble,
+  or behind the lowest cf of the laminar part if there is no bubble.
 """
-from typing import Dict, Optional
+
 import numpy as np
 import pandas as pd
-from mikfoil.case import Case
-from mikfoil.data_management.surface_data import load_surface_data
 
-def calculate_transition_and_separation(case: Case) -> Optional[Dict[str, float]]:
-    file_path = case.dir / "surface_data.csv"
-    if not file_path.exists() or "LM_gamma" not in pd.read_csv(file_path, nrows=0).columns:
+X_RANGE = (0.05, 0.98)  # without the stagnation point and the trailing edge
+MAX_X_LAMINAR = 0.85  # lowest laminar cf is searched in front of this point
+MAX_X_TRANSITION = 0.90
+MIN_CF_RISE = 0.001  # a smaller rise without a bubble is not counted as transition
+
+
+def find_transition_and_separation(surface_data: pd.DataFrame, surface: str) -> dict[str, float | None]:
+    """Returns the positions x/c of transition, separation and reattachment, or None where there is none."""
+    data = surface_data[(surface_data["source"] == "SU2") & (surface_data["surface"] == surface)]
+    data = data[(data["x"] > X_RANGE[0]) & (data["x"] < X_RANGE[1])].sort_values("x")
+    x = data["x"].to_numpy()
+    cf = data["cf"].to_numpy()
+    has_transition_model = "LM_gamma" in data.columns
+    positions = {"transition": None, "separation": None, "reattachment": None}
+
+    separated = np.flatnonzero(cf <= 0.0)
+    if len(separated) > 0:
+        separation = separated[0]
+        lowest = separation + np.argmin(cf[separation:])
+        attached_again = lowest + np.flatnonzero(cf[lowest:] > 0.0)
+        end = len(x) - 1
+        positions["separation"] = float(x[separation])
+        if len(attached_again) > 0:
+            end = attached_again[0]
+            positions["reattachment"] = float(x[end])
+        if has_transition_model:
+            positions["transition"] = _steepest_rise(x[lowest : end + 1], cf[lowest : end + 1])
+
+    elif has_transition_model:
+        lowest = np.argmin(cf[x < MAX_X_LAMINAR])
+        end = np.flatnonzero(x < MAX_X_TRANSITION)[-1]
+        if cf[lowest : end + 1].max() - cf[lowest] > MIN_CF_RISE:
+            positions["transition"] = _steepest_rise(x[lowest : end + 1], cf[lowest : end + 1])
+
+    return positions
+
+
+def _steepest_rise(x: np.ndarray, cf: np.ndarray) -> float | None:
+    if len(x) < 2:
         return None
-
-    upper_metrics = _analyze_surface(case, 'upper')
-    lower_metrics = _analyze_surface(case, 'lower')
-    
-    return {**upper_metrics, **lower_metrics}
-
-def _analyze_surface(case: Case, surface: str) -> Dict[str, float]:
-    x_coords = load_surface_data(case, source='SU2', surface=surface, variable='x')
-    gamma = load_surface_data(case, source='SU2', surface=surface, variable='LM_gamma')
-    gamma_sep = load_surface_data(case, source='SU2', surface=surface, variable='LM_gamma_sep')
-    
-    transition_x = _find_transition_point(x_coords, gamma)
-    separation_x = _find_separation_point(x_coords, gamma_sep)
-    
-    return {
-        f'transition_{surface}_x': transition_x,
-        f'separation_{surface}_x': separation_x
-    }
-
-def _find_transition_point(x: np.ndarray, gamma: np.ndarray, threshold: float = 0.5) -> float:
-    if len(gamma) == 0:
-        return -1.0
-    
-    transition_indices = np.where(gamma > threshold)[0]
-    if len(transition_indices) > 0:
-        return float(x[transition_indices[0]])
-    return -1.0
-
-def _find_separation_point(x: np.ndarray, gamma_sep: np.ndarray, threshold: float = 0.01) -> float:
-    if len(gamma_sep) == 0:
-        return -1.0
-    
-    separation_indices = np.where(gamma_sep > threshold)[0]
-    if len(separation_indices) > 0:
-        return float(x[separation_indices[0]])
-    return -1.0
+    slope = np.diff(cf) / np.diff(x)
+    steepest = np.argmax(slope)
+    if slope[steepest] <= 0.0:
+        return None
+    return float(0.5 * (x[steepest] + x[steepest + 1]))

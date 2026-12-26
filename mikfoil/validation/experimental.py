@@ -1,35 +1,34 @@
+import numpy as np
 import pandas as pd
-from pathlib import Path
 
-from mikfoil.case import Case, MeshConfig
-
-
+from mikfoil.case import Case
+from mikfoil.data_management.surface_data import read_surface_data, split_surface_by_leading_edge
 
 
 def read_experimental_surface_data(case: Case) -> pd.DataFrame:
-    file_path = case.experimental_data_file
-
-    experimental_data = pd.read_csv(file_path, names=["x", "cp"], skiprows=1, usecols=[0, 1])
-
-    experimental_data["source"] = "EXPERIMENT"
-    experimental_data = _split_experimental_data(experimental_data)
-
-    return experimental_data
+    """Reads x and cp from the first two columns. Rows without a number, such as '--', are left out."""
+    data = pd.read_csv(case.experimental_data_file, names=["x", "cp"], skiprows=1, usecols=[0, 1])
+    data = data.apply(pd.to_numeric, errors="coerce").dropna()
+    data["source"] = "EXPERIMENT"
+    return split_surface_by_leading_edge(data)
 
 
-def _split_experimental_data(surface_data: pd.DataFrame) -> pd.DataFrame:
-    '''Splits surface data into upper and lower basing on the format in which aspire data is defined'''
-    tagged_data = surface_data.copy()
+def compute_experimental_cp_rmse(case: Case, source: str) -> float | None:
+    """Root mean square difference of cp between SU2 or XFOIL and the experiment, at the measured points."""
+    surface_data = read_surface_data(case).dropna(subset=["x", "cp"])
 
-    leading_edge_index = tagged_data["x"].idxmin()
+    squared_errors = []
+    for surface in ("upper", "lower"):
+        on_surface = surface_data[surface_data["surface"] == surface]
+        measured = on_surface[on_surface["source"] == "EXPERIMENT"]
+        calculated = on_surface[on_surface["source"] == source].groupby("x")["cp"].mean()
+        if measured.empty or calculated.empty:
+            continue
 
-    is_upper_surface = tagged_data.index <= leading_edge_index
-    is_lower_surface = tagged_data.index > leading_edge_index
+        measured = measured[measured["x"].between(calculated.index[0], calculated.index[-1])]
+        cp = np.interp(measured["x"], calculated.index, calculated)
+        squared_errors.extend((cp - measured["cp"]) ** 2)
 
-    tagged_data.loc[is_upper_surface, "surface"] = "upper"
-    tagged_data.loc[is_lower_surface, "surface"] = "lower"
-
-    tagged_data = tagged_data.sort_values(by="x")
-    tagged_data = tagged_data.reset_index(drop=True)
-
-    return tagged_data
+    if not squared_errors:
+        return None
+    return float(np.sqrt(np.mean(squared_errors)))
