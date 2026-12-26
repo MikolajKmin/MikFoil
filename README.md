@@ -105,6 +105,7 @@ Steady 2D RANS on single-element airfoils. Open trailing edges are closed. Resul
 4. [Studies in loops](tutorials/04_Studies_in_loops.ipynb): mesh study, angle of attack sweep, batch from a file
 5. [Comparing with experiments](tutorials/05_Comparing_with_experiments.ipynb): cases made from a folder of measurements
 6. [Choosing the model](tutorials/06_Choosing_the_model.ipynb): laminar-turbulent transition and your own SU2 config
+7. [Another shape](tutorials/07_Another_shape.ipynb): the hull of an airship with the same mesher
 
 ## Tests
 
