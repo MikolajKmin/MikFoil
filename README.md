@@ -72,6 +72,26 @@ for fineness in [0.5, 1, 1.5]:
 
 The same loop works for the angle of attack, the airfoil or the SU2 config. The folder name has the airfoil, angle, Mach and Reynolds number. If you change something else, give the case a `suffix`, because MikFoil stops rather than mixing two setups in one folder. A finished SU2 run is not repeated.
 
+### Plots
+
+Every case is plotted on its own when it finishes. To compare cases, or to draw something else, there are three functions. They all use the same style, and they only read finished results, so no simulation runs again.
+
+```python
+from mikfoil.meshing import plot_mesh
+from mikfoil.postprocessing import plot_contour, plot_curves
+
+plot_curves({
+    "x_label": "Angle of attack [deg]",
+    "y_label": "Lift coefficient",
+    "series": [{"label": "SU2", "x": [case.aoa for case in cases], "y": [case.results.cl for case in cases], "marker": "o"}],
+}, filepath="lift.png")
+
+plot_contour({"Coarse": coarse_case, "Fine": fine_case}, "Mach", cols=2, filepath="mach.png")
+plot_mesh({"Coarse": coarse_mesh, "Fine": fine_mesh}, xlim=(-0.1, 0.4), ylim=(-0.2, 0.2), cols=2, filepath="meshes.png")
+```
+
+Contours drawn together share one colour scale. All three return a matplotlib figure, which a notebook shows without a `filepath`.
+
 ### Only the mesh
 
 ```python
