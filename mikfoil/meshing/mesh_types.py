@@ -6,8 +6,9 @@ import pyvista as pv
 
 @dataclass
 class Mesh:
-    points: np.ndarray
-    num_wake_pts: int
+    """Structured C-grid. The first index goes around the airfoil, the second away from it."""
+    points: np.ndarray  # shape (num_points, num_layers, 2) [m]
+    num_wake_pts: int  # on each side of the wake, with the trailing edge
     num_airfoil_pts: int
 
     @property
