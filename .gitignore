@@ -1,4 +1,4 @@
-# Python & packaging caches
+# Python and packaging caches
 __pycache__/
 *.py[cod]
 *$py.class
@@ -8,27 +8,25 @@ build/
 dist/
 *.egg-info/
 
-# IDE & OS files
+# IDE and OS files
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
 
-# Local agent configuration & scratch
+# Local agent configuration and scratch
 .agents/
 AGENTS.md
 scratch/
 
-# Local paper draft (double-blind TAR review) & benchmark runs
+# Local paper draft and benchmark runs
 paper/
 publication/
 benchmarks/
 
-# Generated tutorial CFD cases & heavy solver/mesh outputs
+# Generated cases, meshes and solver output
 tutorials/Tutorial_Cases/
-tutorials/data/wortmann.su2
-tutorials/data/wortmann.vts
 *.vtu
 *.vts
 restart.dat
-mesh.su2
+*.su2
