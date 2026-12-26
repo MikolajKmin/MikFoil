@@ -90,12 +90,13 @@ export_su2_mesh(generate_mesh(airfoil, config), "naca0012.su2")
 | `separated` | compressible RANS, SST, limiter on | strong separation |
 | `incompressible` | incompressible RANS, SST | low Mach number |
 | `transition` | incompressible RANS, SST + Langtry-Menter | laminar-turbulent transition at low Mach number |
+| `laminar` | incompressible Navier-Stokes, no turbulence model | low Reynolds number |
 
 To use your own, copy one of the [templates](mikfoil/su2/core_configs), edit it and pass its path as `su2_config`.
 
 ## Limits
 
-Steady 2D RANS on single-element airfoils. Open trailing edges are closed. Results past stall should not be trusted. Check `converged` before using any number.
+Steady 2D RANS on single-element airfoils. Open trailing edges are closed. A shape with a round back, like a cylinder, needs `te_angle=45` in `MeshConfig`. Results past stall should not be trusted. Check `converged` before using any number.
 
 ## Tutorials
 

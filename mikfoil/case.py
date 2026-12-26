@@ -8,6 +8,7 @@ import yaml
 class MeshConfig:
     """Settings of the mesh. Spacings are for fineness 1 and in chords."""
     use_normals: bool = True  # lines follow the growth vectors, otherwise they are straight
+    te_angle: float = 90.0  # [deg] between the wake and the growth vectors at the trailing edge, 45 for a round back
     fineness: float = 1.0  # one number that makes the whole mesh finer or coarser
     domain_radius: float = 100.0  # [chords]
     wake_length: float = 100.0  # [chords]
@@ -162,6 +163,7 @@ class Case:
             return
 
         stored = yaml.safe_load(file.read_text(encoding="utf-8"))
+        stored["mesh_config"] = asdict(MeshConfig(**stored["mesh_config"]))  # settings added later get their default
         changed = [name for name, value in inputs.items() if stored.get(name) != value]
         if changed:
             raise ValueError(

@@ -66,6 +66,20 @@ def test_mesh_quality(airfoil: str | Path, reynolds: float, fineness: float, s_m
     assert metrics["max_skewness"] < 0.70
 
 
+def test_round_back_needs_leaning_growth_vectors(tmp_path: Path) -> None:
+    angle = np.linspace(0.0, 2.0 * np.pi, 361)
+    circle = np.column_stack([0.5 + 0.5 * np.cos(angle), 0.5 * np.sin(angle)])
+    np.savetxt(tmp_path / "cylinder.dat", circle, header="Cylinder", comments="", fmt="%.8f")
+
+    min_angle = {}
+    for te_angle in [45.0, 90.0]:
+        config = MeshConfig(first_layer_height=0.01, s_le=0.02, s_mid=0.02, s_te=0.02, te_angle=te_angle)
+        mesh = generate_mesh(create_airfoil(tmp_path / "cylinder.dat", config), config)
+        min_angle[te_angle] = compute_mesh_metrics(mesh)["min_angle"]
+    assert min_angle[45.0] > 35.0
+    assert min_angle[90.0] < 5.0
+
+
 def test_mesh_files(tmp_path: Path) -> None:
     config = MeshConfig(fineness=0.5)
     mesh = generate_mesh(create_airfoil("NACA0012", config), config)

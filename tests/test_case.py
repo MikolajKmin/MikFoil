@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+import yaml
 
 from mikfoil import Case, MeshConfig, cases_from_yaml, cases_to_yaml
 
@@ -63,3 +64,19 @@ def test_batch_settings_can_be_changed_for_one_case(tmp_path: Path) -> None:
     assert (first.su2_config, first.mesh_config.fineness, first.reynolds) == ("incompressible", 2.0, 3e6)
     assert (second.su2_config, second.mesh_config.fineness) == ("default", 1.0)
     assert second.mesh_config.first_layer_height == 1e-5
+
+
+def test_folder_from_before_a_setting_was_added_still_works(tmp_path: Path) -> None:
+    case = Case("NACA0012", 4.0, 0.15, 3e6, project_dir=tmp_path)
+    case.setup()
+    case.record_inputs()
+
+    file = case.dir / "case_inputs.yaml"
+    inputs = yaml.safe_load(file.read_text(encoding="utf-8"))
+    del inputs["mesh_config"]["te_angle"]
+    file.write_text(yaml.dump(inputs), encoding="utf-8")
+    case.record_inputs()
+
+    case.mesh_config.te_angle = 45.0
+    with pytest.raises(ValueError, match="mesh_config"):
+        case.record_inputs()

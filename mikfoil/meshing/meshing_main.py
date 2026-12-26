@@ -55,7 +55,7 @@ def build_front_mesh(airfoil_points: np.ndarray, config: MeshConfig) -> np.ndarr
     # for the spacing keeps the first layer height exact.
     tangent_length = min(mean_distance, MAX_TANGENT_LENGTH * chord)
     spacing = geometric_spacing(config.first_layer_height, tangent_length, radial_growth)
-    normals = get_airfoil_normals(airfoil_points, chord)
+    normals = get_airfoil_normals(airfoil_points, chord, config.te_angle)
     return orthogonal_splines(airfoil_points, farfield_points, normals, spacing, tangent_length)
 
 

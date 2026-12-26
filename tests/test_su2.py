@@ -13,7 +13,7 @@ from mikfoil.su2.config_generation import SU2_CONFIGS, generate_su2_config
 from mikfoil.su2.restart_selection import get_best_restart_file
 
 
-@pytest.mark.parametrize("name", ["default", "separated", "incompressible", "transition"])
+@pytest.mark.parametrize("name", ["default", "separated", "incompressible", "transition", "laminar"])
 def test_every_config_gets_the_values_of_the_case(name: str) -> None:
     config = generate_su2_config(Case("NACA0012", 4.0, 0.15, 3e6, su2_config=name))
     assert "{{" not in config and "{%" not in config
