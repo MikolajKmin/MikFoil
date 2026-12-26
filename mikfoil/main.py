@@ -10,7 +10,7 @@ from mikfoil.meshing.mesh_export import export_su2_mesh
 from mikfoil.meshing.mesh_math import first_layer_from_yplus
 from mikfoil.meshing.mesh_metrics import compute_mesh_metrics
 from mikfoil.meshing.mesh_types import Mesh
-from mikfoil.meshing.mesh_visualisation import export_mesh_plot_far, export_mesh_plot_near
+from mikfoil.meshing.mesh_visualisation import plot_mesh
 from mikfoil.meshing.meshing_main import generate_mesh
 from mikfoil.postprocessing.contour_plots import create_contours
 from mikfoil.postprocessing.history_plots import plot_convergence
@@ -57,8 +57,10 @@ def prepare_mesh(case: Case) -> Mesh:
 
     mesh = generate_mesh(prepare_geometry(case), mesh_config)
     export_su2_mesh(mesh, case.mesh_path)
-    export_mesh_plot_near(mesh, case.contours_dir / "mesh_near.png")
-    export_mesh_plot_far(mesh, case.contours_dir / "mesh_far.png")
+    chord = mesh_config.chord
+    near = {"xlim": (-0.5 * chord, 1.5 * chord), "ylim": (-0.5 * chord, 0.5 * chord)}
+    plot_mesh(mesh, **near, filepath=case.contours_dir / "mesh_near.png")
+    plot_mesh(mesh, filepath=case.contours_dir / "mesh_far.png")
 
     metrics = compute_mesh_metrics(mesh)
     case.results.mesh_number_of_cells = metrics["total_cells"]
