@@ -1,23 +1,15 @@
-batch_name: Airfoil_Comparison
+project_dir: Tutorial_Cases/Tutorial_04
+su2_config: default
 mesh_config:
   fineness: 1.0
-su2_config: default
+
 cases:
-- airfoil: NACA0012
-  aoa: 2.0
-  mach: 0.15
-  reynolds: 3000000.0
-  project_dir: Tutorial_Cases/Tutorial_05
-- airfoil: NACA23012
-  aoa: 5.0
-  mach: 0.2
-  reynolds: 1000000.0
-  project_dir: Tutorial_Cases/Tutorial_05
-- airfoil: NACA4412
-  aoa: 2.0
-  mach: 0.15
-  reynolds: 300000.0
-  mesh_config:
-    fineness: 1.5
-  su2_config: incompressible
-  project_dir: Tutorial_Cases/Tutorial_05
+  - {airfoil: NACA0012, aoa: 2, mach: 0.15, reynolds: 3e6}
+  - {airfoil: NACA23012, aoa: 5, mach: 0.2, reynolds: 1e6}
+  - airfoil: NACA4412
+    aoa: 2
+    mach: 0.15
+    reynolds: 3e5
+    su2_config: incompressible
+    mesh_config:
+      fineness: 1.5
