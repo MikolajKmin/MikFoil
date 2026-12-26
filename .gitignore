@@ -1,0 +1,32 @@
+# Python and packaging caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+build/
+dist/
+*.egg-info/
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local agent configuration and scratch
+.agents/
+AGENTS.md
+scratch/
+
+# Local paper draft and benchmark runs
+paper/
+publication/
+benchmarks/
+
+# Generated cases, meshes and solver output
+tutorials/Tutorial_Cases/
+*.vtu
+*.vts
+restart.dat
+*.su2

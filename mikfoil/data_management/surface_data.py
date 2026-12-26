@@ -1,63 +1,67 @@
-from mikfoil.case import Case
+import numpy as np
 import pandas as pd
 import pyvista as pv
-import numpy as np
-def save_surface_data(case: Case, surface_df: pd.DataFrame) -> None:
-    file_path = case.dir / "surface_data.csv"
-    surface_df.to_csv(file_path, index=False)
+
+from mikfoil.case import Case
+
+MAX_X = 0.995  # the last points before the trailing edge are left out, because cp and cf jump there
+TRANSITION_VARIABLES = ["LM_gamma", "LM_gamma_sep", "LM_gamma_eff", "LM_Re_t"]
 
 
-def add_surface_data(case: Case, surface_df: pd.DataFrame) -> None:
-    file_path = case.dir / "surface_data.csv"
-    existing_df = pd.read_csv(file_path)
-    sources_to_add = surface_df["source"].unique()
-    existing_df = existing_df[~existing_df["source"].isin(sources_to_add)]
-    combined_df = pd.concat([existing_df, surface_df], ignore_index=True)
-    combined_df.to_csv(file_path, index=False)
+def save_surface_data(case: Case, surface_data: pd.DataFrame) -> None:
+    surface_data.to_csv(case.dir / "surface_data.csv", index=False)
 
 
-def load_surface_data(case: Case, source: str, surface: str, variable: str) -> np.ndarray:
-    """Extracts a 1D contiguous array of a specific aerodynamic variable."""
-    file_path = case.dir / "surface_data.csv"
-    surface_data = pd.read_csv(file_path)
-    surface_data = surface_data[(surface_data["source"] == source) & (surface_data["surface"] == surface)]
-    return surface_data[variable].to_numpy()
+def read_surface_data(case: Case) -> pd.DataFrame:
+    """One table for SU2, XFOIL and the experiment, told apart by the columns source and surface."""
+    return pd.read_csv(case.dir / "surface_data.csv")
 
 
 def read_SU2_surface_data(case: Case) -> pd.DataFrame:
-    """Parses raw SU2 unstructured grid VTU output into structured surface parameters."""
-    file_path = str(case.su2_dir / "surface.vtu")
-    surface_data = pv.read(file_path)
+    """Reads pressure, friction and y+ on the airfoil. Friction is positive when the flow goes downstream."""
+    surface = pv.read(case.su2_dir / "surface.vtu")
+    points = surface.points[:, :2]
+    chord = case.mesh_config.chord
 
-    x_coords = surface_data.points[:, 0]
-    y_coords = surface_data.points[:, 1]
-    cp = surface_data.point_data["Pressure_Coefficient"]
-    yplus = surface_data.point_data["Y_Plus"]
-    cf = surface_data.point_data["Skin_Friction_Coefficient"][:, 0]
+    # The points go from the trailing edge over the upper surface and back below, so on the upper surface
+    # the direction is turned to point from the leading to the trailing edge.
+    tangent = np.gradient(points, axis=0)
+    leading_edge = np.argmin(points[:, 0])
+    tangent[: leading_edge + 1] *= -1.0
+    friction = surface.point_data["Skin_Friction_Coefficient"][:, :2]
+    cf = np.sum(friction * tangent, axis=1) / np.linalg.norm(tangent, axis=1)
 
-    su2_surface_data = pd.DataFrame({"x": x_coords, "y": y_coords, "cp": cp, "yplus": yplus, "cf": cf})
-    if "LM_gamma" in surface_data.point_data:
-        su2_surface_data["LM_gamma"] = surface_data.point_data["LM_gamma"]
-        su2_surface_data["LM_gamma_sep"] = surface_data.point_data["LM_gamma_sep"]
-        su2_surface_data["LM_gamma_eff"] = surface_data.point_data["LM_gamma_eff"]
-        su2_surface_data["LM_Re_t"] = surface_data.point_data["LM_Re_t"]
+    surface_data = pd.DataFrame(
+        {
+            "x": points[:, 0] / chord,
+            "y": points[:, 1] / chord,
+            "cp": surface.point_data["Pressure_Coefficient"],
+            "yplus": surface.point_data["Y_Plus"],
+            "cf": cf,
+        }
+    )
+    for name in TRANSITION_VARIABLES:
+        if name in surface.point_data:
+            surface_data[name] = surface.point_data[name]
+    surface_data["source"] = "SU2"
 
-    su2_surface_data["source"] = "SU2"
-    su2_surface_data = _split_surface_data(su2_surface_data)
-
-    return su2_surface_data
+    surface_data = split_surface_by_leading_edge(surface_data)
+    return surface_data[surface_data["x"] <= MAX_X]
 
 
-def _split_surface_data(surface_df: pd.DataFrame) -> pd.DataFrame:
-    surface_df = surface_df[surface_df["x"] <= 0.995]
+def split_surface_by_leading_edge(curve: pd.DataFrame) -> pd.DataFrame:
+    """Adds the column surface to a curve that goes around the airfoil, and sorts it by x."""
+    curve = curve.reset_index(drop=True)
+    leading_edge = curve["x"].idxmin()
 
-    is_upper = surface_df["y"] >= 0
-    is_lower = surface_df["y"] < 0
+    # Without y, as in most experiments, the upper surface is expected first.
+    upper_first = True
+    if "y" in curve.columns:
+        upper_first = curve["y"][: leading_edge + 1].mean() >= curve["y"][leading_edge + 1 :].mean()
 
-    surface_df.loc[is_upper, "surface"] = "upper"
-    surface_df.loc[is_lower, "surface"] = "lower"
-
-    surface_df = surface_df.sort_values(by="x")
-    surface_df = surface_df.reset_index(drop=True)
-
-    return surface_df
+    if upper_first:
+        is_upper = curve.index <= leading_edge
+    else:
+        is_upper = curve.index >= leading_edge
+    curve["surface"] = np.where(is_upper, "upper", "lower")
+    return curve.sort_values("x", kind="stable", ignore_index=True)
