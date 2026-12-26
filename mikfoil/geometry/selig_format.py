@@ -1,64 +1,29 @@
-import numpy as np
 from pathlib import Path
-from typing import Tuple
-from .geometry_types import AirfoilGeometry
 
-def read_airfoil_file(filepath: Path, chord: float) -> Tuple[str, np.ndarray, np.ndarray]:
-    """Reads airfoil coordinates from a Selig or Lednicer .dat file."""
-    with open(filepath, "r") as f:
-        lines = [line.strip() for line in f.readlines() if line.strip()]
+import numpy as np
 
-    true_name = "_".join(lines[0].split()[:2]).replace(".", "")
+from mikfoil.geometry.geometry_types import AirfoilGeometry
 
-    first_val = float(lines[1].split()[0])
 
-    if first_val > 1.5:
-        return _parse_lednicer(lines, true_name, chord)
+def read_airfoil_file(filepath: Path, chord: float) -> tuple[np.ndarray, np.ndarray]:
+    """Reads a Selig or Lednicer file and returns the upper and lower surface, from leading to trailing edge."""
+    lines = [line for line in filepath.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows = np.array([[float(value) for value in line.split()[:2]] for line in lines[1:]])  # first line is the name
+
+    # The second line of a Lednicer file is the number of points on each surface. In a Selig file it is a coordinate.
+    if rows[0, 0] > 1.5:
+        num_upper, num_lower = rows[0].astype(int)
+        upper = rows[1 : 1 + num_upper]
+        lower = rows[1 + num_upper : 1 + num_upper + num_lower]
     else:
-        return _parse_selig(lines, true_name, chord)
+        leading_edge = np.argmin(rows[:, 0])
+        upper = rows[leading_edge::-1]
+        lower = rows[leading_edge:]
+        if upper[:, 1].mean() < lower[:, 1].mean():
+            upper, lower = lower, upper
 
-def _parse_selig(lines: list, true_name: str, chord: float) -> Tuple[str, np.ndarray, np.ndarray]:
-    points = []
-    for line in lines[1:]:
-        parts = line.split()
-        points.append([float(parts[0]), float(parts[1])])
+    return upper * chord, lower * chord
 
-    points = np.array(points)
-    le_idx = int(np.argmin(points[:, 0]))
-
-    upper = points[: le_idx + 1].copy()[::-1]
-    lower = points[le_idx:].copy()
-    if np.mean(upper[:, 1]) < np.mean(lower[:, 1]):
-        upper, lower = lower, upper
-
-    return true_name, upper * chord, lower * chord
-
-def _parse_lednicer(lines: list, true_name: str, chord: float) -> Tuple[str, np.ndarray, np.ndarray]:
-    counts = lines[1].split()
-    n_upper = int(float(counts[0]))
-    n_lower = int(float(counts[1]))
-
-    points = []
-    for line in lines[2:]:
-        parts = line.split()
-        points.append([float(parts[0]), float(parts[1])])
-
-    points = np.array(points)
-    upper = points[:n_upper]
-    lower = points[n_upper : n_upper + n_lower]
-
-    return true_name, upper * chord, lower * chord
 
 def export_selig_dat(geometry: AirfoilGeometry, name: str, filepath: Path) -> None:
-    """Exports normalized airfoil geometry to a Selig .dat file (TE to LE to TE order)."""
-    upper_norm = geometry.upper_surface / geometry.chord
-    lower_norm = geometry.lower_surface / geometry.chord
-    
-    upper_selig = upper_norm[::-1]
-    lower_selig = lower_norm[1:]
-    
-    combined_points = np.vstack((upper_selig, lower_selig))
-    
-    with open(filepath, "w") as f:
-        f.write(f"{name}\n")
-        np.savetxt(f, combined_points, fmt="%.6f %.6f")
+    np.savetxt(filepath, geometry.points / geometry.chord, fmt="%.6f %.6f", header=name, comments="")

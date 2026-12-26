@@ -1,27 +1,18 @@
 import numpy as np
 
-def calculate_wake_x_positions(wake_length: float, initial_height: float, growth_rate: float) -> np.ndarray:
-    """Calculates geometric x-coordinate progression for the wake."""
+
+def calculate_wake_x_positions(wake_length: float, first_cell: float, growth_rate: float) -> np.ndarray:
+    """Distances from the trailing edge, growing geometrically until the wake length is reached."""
     positions = [0.0]
-    current_cell_width = initial_height
-    
+    cell_length = first_cell
     while positions[-1] < wake_length:
-        positions.append(positions[-1] + current_cell_width)
-        current_cell_width *= growth_rate
-        
+        positions.append(positions[-1] + cell_length)
+        cell_length *= growth_rate
     return np.array(positions)
 
-def extrude_wake_meshes(upper_te_line: np.ndarray, lower_te_line: np.ndarray, wake_x_positions: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Extrudes trailing edge radial lines into 2D wake blocks along calculated x-positions."""
-    num_wake_pts = len(wake_x_positions)
-    num_layers = len(upper_te_line)
-    
-    # Create the 3D offset array (wake_pts, layers, coordinates)
-    offsets = np.zeros((num_wake_pts, num_layers, 2))
-    offsets[:, :, 0] = wake_x_positions[:, None]
-    
-    # Broadcast the trailing edge line across the wake points and add the horizontal offset
-    wake_upper = upper_te_line[None, :, :] + offsets
-    wake_lower = lower_te_line[None, :, :] + offsets
-    
-    return wake_upper, wake_lower
+
+def extrude_wake_mesh(trailing_edge_line: np.ndarray, wake_x: np.ndarray) -> np.ndarray:
+    """Copies the vertical line of points at the trailing edge to every wake position."""
+    wake_mesh = np.repeat(trailing_edge_line[None, :, :], len(wake_x), axis=0)
+    wake_mesh[:, :, 0] += wake_x[:, None]
+    return wake_mesh

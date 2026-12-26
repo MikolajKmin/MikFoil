@@ -1,94 +1,57 @@
 """
-Flow Separation, Reattachment, and Transition Metrics
+Finds separation, reattachment and transition from the skin friction cf along one surface.
 
-Physics Context:
-- Tangential skin friction C_f <= 0 aft of stagnation (0.05 < x/c < 0.98) indicates boundary-layer separation.
-- In SU2 Langtry-Menter, wall LM_gamma obeys a zero-flux BC and stays near 0 at y = 0 even after shear-layer transition.
-- Transition onset is therefore identified from C_f(x): steepest positive dC_f/dx inside a separation bubble
-  or aft of a genuine forward laminar trough (x/c < 0.85 with > 0.001 turbulent C_f recovery).
+- Where cf is negative the flow goes backwards, so the boundary layer is separated.
+- The transition model gives no position of transition. Its intermittency can't be read at the wall either, because
+  it stays close to zero there. Transition is taken as the point where cf rises fastest: inside the separation bubble,
+  or behind the lowest cf of the laminar part if there is no bubble.
 """
-
-from typing import Optional
 
 import numpy as np
 import pandas as pd
 
-from mikfoil.case import Case
-from mikfoil.data_management.surface_data import read_surface_data
+X_RANGE = (0.05, 0.98)  # without the stagnation point and the trailing edge
+MAX_X_LAMINAR = 0.85  # lowest laminar cf is searched in front of this point
+MAX_X_TRANSITION = 0.90
+MIN_CF_RISE = 0.001  # a smaller rise without a bubble is not counted as transition
 
 
-def calculate_transition_and_separation(case: Case) -> Optional[dict[str, Optional[float]]]:
-    file_path = case.dir / "surface_data.csv"
-    if not file_path.exists():
+def find_transition_and_separation(surface_data: pd.DataFrame, surface: str) -> dict[str, float | None]:
+    """Returns the positions x/c of transition, separation and reattachment, or None where there is none."""
+    data = surface_data[(surface_data["source"] == "SU2") & (surface_data["surface"] == surface)]
+    data = data[(data["x"] > X_RANGE[0]) & (data["x"] < X_RANGE[1])].sort_values("x")
+    x = data["x"].to_numpy()
+    cf = data["cf"].to_numpy()
+    has_transition_model = "LM_gamma" in data.columns
+    positions = {"transition": None, "separation": None, "reattachment": None}
+
+    separated = np.flatnonzero(cf <= 0.0)
+    if len(separated) > 0:
+        separation = separated[0]
+        lowest = separation + np.argmin(cf[separation:])
+        attached_again = lowest + np.flatnonzero(cf[lowest:] > 0.0)
+        end = len(x) - 1
+        positions["separation"] = float(x[separation])
+        if len(attached_again) > 0:
+            end = attached_again[0]
+            positions["reattachment"] = float(x[end])
+        if has_transition_model:
+            positions["transition"] = _steepest_rise(x[lowest : end + 1], cf[lowest : end + 1])
+
+    elif has_transition_model:
+        lowest = np.argmin(cf[x < MAX_X_LAMINAR])
+        end = np.flatnonzero(x < MAX_X_TRANSITION)[-1]
+        if cf[lowest : end + 1].max() - cf[lowest] > MIN_CF_RISE:
+            positions["transition"] = _steepest_rise(x[lowest : end + 1], cf[lowest : end + 1])
+
+    return positions
+
+
+def _steepest_rise(x: np.ndarray, cf: np.ndarray) -> float | None:
+    if len(x) < 2:
         return None
-
-    surface_df = read_surface_data(case)
-    return {
-        **_analyze_surface("upper", surface_df),
-        **_analyze_surface("lower", surface_df),
-    }
-
-
-def _analyze_surface(surface: str, surface_df: pd.DataFrame) -> dict[str, Optional[float]]:
-    su2_df = surface_df[(surface_df["source"] == "SU2") & (surface_df["surface"] == surface)].sort_values("x")
-    aft_df = su2_df[(su2_df["x"] > 0.05) & (su2_df["x"] < 0.98)]
-    if len(aft_df) < 3:
-        return {
-            f"transition_{surface}_x": None,
-            f"separation_{surface}_x": None,
-            f"reattachment_{surface}_x": None,
-        }
-
-    has_transition_model = "LM_gamma" in su2_df.columns
-    x = aft_df["x"].to_numpy()
-    cf = aft_df["cf"].to_numpy()
-    sep_indices = np.where(cf <= 0.0)[0]
-
-    if len(sep_indices) > 0:
-        sep_idx = int(sep_indices[0])
-        separation_x = float(x[sep_idx])
-        min_idx = int(sep_idx + np.argmin(cf[sep_idx:]))
-        reat_indices = np.where(cf[min_idx:] > 0.0)[0]
-        reattachment_x = float(x[min_idx + reat_indices[0]]) if len(reat_indices) > 0 else None
-        end_idx = int(min_idx + reat_indices[0]) if len(reat_indices) > 0 else len(x) - 1
-        transition_x = _steepest_cf_rise_x(x, cf, min_idx, end_idx) if has_transition_model else None
-    else:
-        separation_x = None
-        reattachment_x = None
-        transition_x = _natural_transition_x(x, cf) if has_transition_model else None
-
-    return {
-        f"transition_{surface}_x": transition_x,
-        f"separation_{surface}_x": separation_x,
-        f"reattachment_{surface}_x": reattachment_x,
-    }
-
-
-def _steepest_cf_rise_x(x: np.ndarray, cf: np.ndarray, start_idx: int, end_idx: int) -> Optional[float]:
-    if end_idx <= start_idx:
+    slope = np.diff(cf) / np.diff(x)
+    steepest = np.argmax(slope)
+    if slope[steepest] <= 0.0:
         return None
-    dx = np.diff(x[start_idx : end_idx + 1])
-    dcf = np.diff(cf[start_idx : end_idx + 1])
-    valid = dx > 1e-9
-    if not np.any(valid):
-        return None
-    slopes = np.where(valid, dcf / np.where(valid, dx, 1.0), -np.inf)
-    peak = int(np.argmax(slopes))
-    if slopes[peak] <= 0.0:
-        return None
-    return float(0.5 * (x[start_idx + peak] + x[start_idx + peak + 1]))
-
-
-def _natural_transition_x(x: np.ndarray, cf: np.ndarray) -> Optional[float]:
-    fwd = np.where(x < 0.85)[0]
-    if len(fwd) < 3:
-        return None
-    trough_idx = int(fwd[np.argmin(cf[fwd])])
-    post_mask = np.where((np.arange(len(x)) >= trough_idx) & (x < 0.90))[0]
-    if len(post_mask) < 2:
-        return None
-    end_idx = int(post_mask[-1])
-    # Require a physical laminar-to-turbulent Cf recovery (> 10 counts) to avoid false hits on monotonic turbulent SST.
-    if float(np.max(cf[trough_idx : end_idx + 1]) - cf[trough_idx]) <= 0.001:
-        return None
-    return _steepest_cf_rise_x(x, cf, trough_idx, end_idx)
+    return float(0.5 * (x[steepest] + x[steepest + 1]))
