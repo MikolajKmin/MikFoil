@@ -15,7 +15,7 @@ from mikfoil.meshing.meshing_main import generate_mesh
 from mikfoil.postprocessing.contour_plots import create_contours
 from mikfoil.postprocessing.history_plots import plot_convergence
 from mikfoil.postprocessing.surface_plots import create_comparison_plots, create_surface_plots
-from mikfoil.postprocessing.transition_metrics import find_transition_and_separation
+from mikfoil.postprocessing.transition_metrics import calculate_transition_and_separation
 from mikfoil.su2.su2_main import run_cfd
 from mikfoil.validation.experimental import compute_experimental_cp_rmse
 from mikfoil.validation.validation_main import perform_validation
@@ -76,7 +76,7 @@ def postprocess_case(case: Case) -> None:
     save_surface_data(case, surface_data)
     case.results.y_plus_mean = float(surface_data["yplus"].mean())
     case.results.y_plus_max = float(surface_data["yplus"].max())
-    transition = find_transition_and_separation(surface_data, "upper")
+    transition = calculate_transition_and_separation(surface_data, "upper")
     case.results.upper_transition_x = transition["transition"]
     case.results.upper_separation_x = transition["separation"]
     case.results.upper_reattachment_x = transition["reattachment"]

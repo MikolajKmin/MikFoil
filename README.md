@@ -102,20 +102,6 @@ airfoil = create_airfoil("NACA 0012", config)
 export_su2_mesh(generate_mesh(airfoil, config), "naca0012.su2")
 ```
 
-### Default mesh
-
-`fineness` is usually the only mesh setting you need. The spacing is small at the leading edge, where pressure changes quickly, and at the trailing edge, because it affects lift. It is larger in the middle of the airfoil, where little changes.
-
-The defaults were chosen for low drag error with few cells. This is NACA 0012 at Mach 0.15 and a Reynolds number of 6 million, next to the codes listed by [NASA](https://tmbwg.github.io/turbmodels/naca0012_val_sst.html) with the same turbulence model:
-
-| | Cells | CL at 10° | CD at 10° | CL at 15° | CD at 15° |
-|---|---|---|---|---|---|
-| `fineness=1` | 33 000 | 1.079 | 0.0126 | 1.494 | 0.0233 |
-| `fineness=2` | 120 000 | 1.079 | 0.0124 | 1.503 | 0.0225 |
-| NASA list | 230 000 | 1.077 to 1.084 | 0.0124 to 0.0125 | 1.507 to 1.511 | 0.0219 to 0.0228 |
-
-This was checked only at low Mach numbers (0.09 and 0.15). Close to stall, `fineness=1` may not converge.
-
 ## SU2 configs
 
 | `su2_config` | Solver | Use |
@@ -129,7 +115,7 @@ To use your own, copy one of the [templates](mikfoil/su2/core_configs), edit it 
 
 ## Limits
 
-Steady 2D RANS on single-element airfoils. Open trailing edges are closed. Results past stall should not be trusted. Check `converged` before using any number.
+Steady 2D RANS on single-element airfoils. The default mesh and config were tested at low Mach numbers (0.09 and 0.15). Open trailing edges are closed. Results past stall should not be trusted. Check `converged` before using any number.
 
 ## Tutorials
 

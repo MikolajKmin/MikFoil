@@ -3,7 +3,7 @@ title: "MikFoil: Transparent CFD automation for 2D airfoils"
 message: "If you use MikFoil in your research, please cite this software using the metadata below."
 type: software
 authors:
-  - given-names: "Mikolaj"
+  - given-names: "Mikołaj"
     family-names: "Kmin"
 repository-code: "https://github.com/MikolajKmin/MikFoil"
 url: "https://github.com/MikolajKmin/MikFoil"

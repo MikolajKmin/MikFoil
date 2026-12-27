@@ -28,12 +28,12 @@ def compute_naca_surfaces(name: str, chord: float) -> tuple[np.ndarray, np.ndarr
     # Cosine spacing puts more points at both edges.
     x = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, NUM_POINTS)))
     if len(digits) == 4:
-        camber, slope = naca4_camber(digits, x)
+        camber, slope = compute_naca4_camber(digits, x)
     else:
-        camber, slope = naca5_camber(digits, x)
+        camber, slope = compute_naca5_camber(digits, x)
 
     # Thickness is added at a right angle to the camber line.
-    half_thickness = naca_half_thickness(int(digits[-2:]) / 100, x)
+    half_thickness = compute_thickness_distribution(int(digits[-2:]) / 100, x)
     theta = np.arctan(slope)
     upper = np.column_stack([x - half_thickness * np.sin(theta), camber + half_thickness * np.cos(theta)])
     lower = np.column_stack([x + half_thickness * np.sin(theta), camber - half_thickness * np.cos(theta)])
@@ -44,12 +44,12 @@ def compute_naca_surfaces(name: str, chord: float) -> tuple[np.ndarray, np.ndarr
     return curve[leading_edge::-1], curve[leading_edge:]
 
 
-def naca_half_thickness(thickness: float, x: np.ndarray) -> np.ndarray:
+def compute_thickness_distribution(thickness: float, x: np.ndarray) -> np.ndarray:
     """The last coefficient is 0.1036 instead of 0.1015, which closes the trailing edge."""
     return 5.0 * thickness * (0.2969 * np.sqrt(x) - 0.1260 * x - 0.3516 * x**2 + 0.2843 * x**3 - 0.1036 * x**4)
 
 
-def naca4_camber(digits: str, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def compute_naca4_camber(digits: str, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Returns the camber line and its slope."""
     m = int(digits[0]) / 100  # maximum camber
     p = int(digits[1]) / 10  # its position
@@ -66,7 +66,7 @@ def naca4_camber(digits: str, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return camber, slope
 
 
-def naca5_camber(digits: str, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def compute_naca5_camber(digits: str, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Returns the camber line and its slope."""
     key = (int(digits[1]), int(digits[2]))
     if key not in NACA5_CONSTANTS:

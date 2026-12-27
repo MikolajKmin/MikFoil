@@ -14,13 +14,13 @@ class MeshConfig:
     chord: float = 1.0  # [m]
     first_layer_height: float = 0.001  # [m], calculated from target_y_plus when a Case is run
 
-    # Spacing along the airfoil. It changes linearly over the first and the last 20% of the surface.
-    s_le: float = 0.00025  # leading edge, short because pressure changes quickly there
-    s_mid: float = 0.03  # middle, use less if something small happens there, such as a separation bubble
-    s_te: float = 0.001  # trailing edge, a longer one makes lift too high
+    # Spacing along the airfoil
+    s_le: float = 0.00025  # leading edge
+    s_mid: float = 0.03  # middle
+    s_te: float = 0.001  # trailing edge
 
-    radial_growth_rate: float = 1.1  # away from the airfoil, affects drag the most
-    wake_growth_rate: float = 1.25  # along the wake, hardly affects the forces
+    radial_growth_rate: float = 1.1
+    wake_growth_rate: float = 1.25
 
 
 @dataclass

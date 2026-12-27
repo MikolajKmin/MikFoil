@@ -7,7 +7,7 @@ def get_airfoil_normals(airfoil_points: np.ndarray, chord: float) -> np.ndarray:
     """Growth vectors: normal to the surface at the leading edge, vertical at the trailing edge."""
     normals = calculate_surface_normals(airfoil_points)
     normals = smooth_normals(normals)
-    return blend_with_vertical(normals, airfoil_points[:, 0], chord)
+    return compute_blended_normals(normals, airfoil_points[:, 0], chord)
 
 
 def calculate_surface_normals(points: np.ndarray) -> np.ndarray:
@@ -25,7 +25,7 @@ def smooth_normals(normals: np.ndarray) -> np.ndarray:
     return smoothed
 
 
-def blend_with_vertical(normals: np.ndarray, x: np.ndarray, chord: float) -> np.ndarray:
+def compute_blended_normals(normals: np.ndarray, x: np.ndarray, chord: float) -> np.ndarray:
     """The wake is extruded from the lines at the trailing edge, so they have to be vertical there."""
     vertical = np.zeros_like(normals)
     vertical[:, 1] = np.where(normals[:, 1] >= 0.0, 1.0, -1.0)
