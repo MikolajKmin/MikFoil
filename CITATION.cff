@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-title: "MikFoil: Transparent 2D airfoil CFD automation"
+title: "MikFoil: Transparent CFD automation for 2D airfoils"
 message: "If you use MikFoil in your research, please cite this software using the metadata below."
 type: software
 authors:
