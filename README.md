@@ -1,6 +1,6 @@
 # MikFoil
 
-MikFoil is a Python library that automates the repeatable parts of 2D airfoil CFD: meshing, running [SU2](https://su2code.github.io/), postprocessing, and comparison with XFOIL and experiments. Every setting stays in plain Python and plain-text SU2 configs, so you can see and change what is being solved.
+MikFoil is a Python library that automates the repeatable parts of 2D airfoil CFD: meshing, running [SU2](https://su2code.github.io/), plotting, and comparison with XFOIL and experiments. It is a set of small tools rather than a finished program. A study is a short `for` loop, and every setting stays in plain Python and plain-text SU2 configs, so you can see and change what is being solved.
 
 ![Mesh around NACA 23012](docs/assets/mesh_near.png)
 ![Mach number around NACA 23012](docs/assets/contour_mach.png)
@@ -12,7 +12,7 @@ MikFoil is a Python library that automates the repeatable parts of 2D airfoil CF
 - **Studies:** a mesh study, a sweep or a comparison of models is a `for` loop over `Case` objects.
 - **Comparison:** XFOIL runs for the same conditions, and measured pressure can be added to the same plots.
 
-The parts can be used separately. The mesher, for example, doesn't need SU2.
+Each tool can be used alone or replaced. The mesher, for example, doesn't need SU2, and the functions inside it can be put together in a different way for a [flat plate](tutorials/07_Flat_plate.ipynb).
 
 ## Installation
 
@@ -102,6 +102,20 @@ airfoil = create_airfoil("NACA 0012", config)
 export_su2_mesh(generate_mesh(airfoil, config), "naca0012.su2")
 ```
 
+### Default mesh
+
+`fineness` is usually the only mesh setting you need. The spacing is small at the leading edge, where pressure changes quickly, and at the trailing edge, because it affects lift. It is larger in the middle of the airfoil, where little changes.
+
+The defaults were chosen for low drag error with few cells. This is NACA 0012 at Mach 0.15 and a Reynolds number of 6 million, next to the codes listed by [NASA](https://tmbwg.github.io/turbmodels/naca0012_val_sst.html) with the same turbulence model:
+
+| | Cells | CL at 10° | CD at 10° | CL at 15° | CD at 15° |
+|---|---|---|---|---|---|
+| `fineness=1` | 33 000 | 1.079 | 0.0126 | 1.494 | 0.0233 |
+| `fineness=2` | 120 000 | 1.079 | 0.0124 | 1.503 | 0.0225 |
+| NASA list | 230 000 | 1.077 to 1.084 | 0.0124 to 0.0125 | 1.507 to 1.511 | 0.0219 to 0.0228 |
+
+This was checked only at low Mach numbers (0.09 and 0.15). Close to stall, `fineness=1` may not converge.
+
 ## SU2 configs
 
 | `su2_config` | Solver | Use |
@@ -125,7 +139,7 @@ Steady 2D RANS on single-element airfoils. Open trailing edges are closed. Resul
 4. [Studies in loops](tutorials/04_Studies_in_loops.ipynb): mesh study, angle of attack sweep, batch from a file
 5. [Comparing with experiments](tutorials/05_Comparing_with_experiments.ipynb): cases made from a folder of measurements
 6. [Choosing the model](tutorials/06_Choosing_the_model.ipynb): laminar-turbulent transition and your own SU2 config
-7. [Another shape](tutorials/07_Another_shape.ipynb): the hull of an airship with the same mesher
+7. [Flat plate](tutorials/07_Flat_plate.ipynb): the same tools put together for another problem
 
 ## Tests
 

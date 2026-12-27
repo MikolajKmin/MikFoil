@@ -1,7 +1,7 @@
 [project]
 name = "mikfoil"
 version = "0.2.0"
-description = "Transparent 2D airfoil CFD automation: structured C-grid meshing, SU2 and XFOIL"
+description = "Transparent CFD automation for 2D airfoils: structured C-grid meshing, SU2 and XFOIL"
 readme = "README.md"
 requires-python = ">=3.12"
 
