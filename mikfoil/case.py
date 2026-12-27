@@ -15,12 +15,12 @@ class MeshConfig:
     first_layer_height: float = 0.001  # [m], calculated from target_y_plus when a Case is run
 
     # Spacing along the airfoil: leading edge, middle, trailing edge
-    s_le: float = 0.001
-    s_mid: float = 0.015
-    s_te: float = 0.005
+    s_le: float = 0.00025
+    s_mid: float = 0.03
+    s_te: float = 0.001
 
-    radial_growth_rate: float = 1.15
-    wake_growth_rate: float = 1.12
+    radial_growth_rate: float = 1.1
+    wake_growth_rate: float = 1.25
 
 
 @dataclass
