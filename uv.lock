@@ -1436,7 +1436,6 @@ name = "mikfoil"
 version = "0.2.0"
 source = { editable = "." }
 dependencies = [
-    { name = "jinja2" },
     { name = "matplotlib" },
     { name = "numpy" },
     { name = "pandas" },
@@ -1458,7 +1457,6 @@ tutorials = [
 requires-dist = [
     { name = "ipykernel", marker = "extra == 'tutorials'", specifier = ">=6.29.0" },
     { name = "ipywidgets", marker = "extra == 'tutorials'", specifier = ">=8.1.0" },
-    { name = "jinja2", specifier = ">=3.1.0" },
     { name = "jupyter", marker = "extra == 'tutorials'", specifier = ">=1.1.0" },
     { name = "matplotlib", specifier = ">=3.8.0" },
     { name = "nbformat", marker = "extra == 'tutorials'", specifier = ">=5.10.0" },

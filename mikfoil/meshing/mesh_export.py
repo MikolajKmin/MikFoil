@@ -35,13 +35,21 @@ def export_su2_mesh(mesh: Mesh, filepath: str | Path) -> None:
 
     airfoil_start = mesh.num_wake_pts - 1
     airfoil_nodes = node[airfoil_start : airfoil_start + mesh.num_airfoil_pts, 0]
-    airfoil = _connect(airfoil_nodes[:-1], airfoil_nodes[1:])
-    farfield = np.vstack([
-        _connect(node[:-1, -1], node[1:, -1]),  # outer boundary
-        _connect(node[0, 1:], node[0, :-1]),  # outlet above the wake
-        _connect(node[-1, :-1], node[-1, 1:]),  # outlet below the wake
-    ])
+    boundaries = {
+        "airfoil": _connect(airfoil_nodes[:-1], airfoil_nodes[1:]),
+        "farfield": np.vstack([
+            _connect(node[:-1, -1], node[1:, -1]),  # outer boundary
+            _connect(node[0, 1:], node[0, :-1]),  # outlet above the wake
+            _connect(node[-1, :-1], node[-1, 1:]),  # outlet below the wake
+        ]),
+    }
+    write_su2_file(coordinates, quads, boundaries, filepath)
 
+
+def write_su2_file(
+    coordinates: np.ndarray, quads: np.ndarray, boundaries: dict[str, np.ndarray], filepath: str | Path
+) -> None:
+    """Writes the points, the four corners of every cell, and the edges of every boundary."""
     with open(filepath, "w", encoding="utf-8") as file:
         file.write(f"NDIME= 2\nNELEM= {len(quads)}\n")
         np.savetxt(file, quads, fmt=f"{SU2_QUAD} %d %d %d %d")
@@ -49,8 +57,8 @@ def export_su2_mesh(mesh: Mesh, filepath: str | Path) -> None:
         file.write(f"NPOIN= {len(coordinates)}\n")
         np.savetxt(file, np.column_stack([coordinates, np.arange(len(coordinates))]), fmt="%.10f %.10f %d")
 
-        file.write("NMARK= 2\n")
-        for name, edges in (("airfoil", airfoil), ("farfield", farfield)):
+        file.write(f"NMARK= {len(boundaries)}\n")
+        for name, edges in boundaries.items():
             file.write(f"MARKER_TAG= {name}\nMARKER_ELEMS= {len(edges)}\n")
             np.savetxt(file, edges, fmt=f"{SU2_LINE} %d %d")
 

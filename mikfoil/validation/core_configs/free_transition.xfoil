@@ -1,15 +1,14 @@
-LOAD {{ case.airfoil_name }}.dat
+LOAD {airfoil}.dat
 PANE
 OPER
-VISC {{ case.reynolds }}
-MACH {{ case.mach }}
+VISC {reynolds}
+MACH {mach}
 ITER 250
-{% if case.aoa > 4.0 %}ASEQ 0 {{ "%.2f"|format(case.aoa - 2.0) }} 2
-{% elif case.aoa < -4.0 %}ASEQ 0 {{ "%.2f"|format(case.aoa + 2.0) }} -2
-{% endif %}PACC
+ASEQ 0 {aoa} 2
+PACC
 xfoil_polar.txt
 
-ALFA {{ case.aoa }}
+ALFA {aoa}
 CPWR xfoil_cp.txt
 DUMP xfoil_dump.txt
 
