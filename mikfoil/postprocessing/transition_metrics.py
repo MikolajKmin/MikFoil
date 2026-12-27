@@ -16,7 +16,7 @@ MAX_X_TRANSITION = 0.90
 MIN_CF_RISE = 0.001  # a smaller rise without a bubble is not counted as transition
 
 
-def find_transition_and_separation(surface_data: pd.DataFrame, surface: str) -> dict[str, float | None]:
+def calculate_transition_and_separation(surface_data: pd.DataFrame, surface: str) -> dict[str, float | None]:
     """Returns the positions x/c of transition, separation and reattachment, or None where there is none."""
     data = surface_data[(surface_data["source"] == "SU2") & (surface_data["surface"] == surface)]
     data = data[(data["x"] > X_RANGE[0]) & (data["x"] < X_RANGE[1])].sort_values("x")

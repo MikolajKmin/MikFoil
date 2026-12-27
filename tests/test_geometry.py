@@ -5,7 +5,7 @@ import pytest
 
 from mikfoil import MeshConfig, create_airfoil
 from mikfoil.geometry.geometry_main import close_trailing_edge
-from mikfoil.geometry.naca import NACA5_CONSTANTS, naca5_camber
+from mikfoil.geometry.naca import NACA5_CONSTANTS, compute_naca5_camber
 
 AIRFOIL_DATA = Path(__file__).parents[1] / "data" / "airfoil_data"
 
@@ -37,7 +37,7 @@ def test_naca4412_has_its_camber_at_40_percent() -> None:
 @pytest.mark.parametrize("key", NACA5_CONSTANTS)
 def test_naca5_max_camber_sits_where_the_name_says(key: tuple[int, int]) -> None:
     x = np.linspace(0.0, 1.0, 20001)
-    camber, slope = naca5_camber(f"2{key[0]}{key[1]}12", x)
+    camber, slope = compute_naca5_camber(f"2{key[0]}{key[1]}12", x)
     assert x[camber.argmax()] == pytest.approx(0.05 * key[0], abs=0.002)
     assert camber[-1] == pytest.approx(0.0, abs=1e-9)
     assert np.allclose(slope, np.gradient(camber, x), atol=2e-3)

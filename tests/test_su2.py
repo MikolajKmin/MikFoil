@@ -8,7 +8,7 @@ import pytest
 
 from mikfoil import Case
 from mikfoil.data_management.history_data import read_su2_results
-from mikfoil.postprocessing.transition_metrics import find_transition_and_separation
+from mikfoil.postprocessing.transition_metrics import calculate_transition_and_separation
 from mikfoil.su2.config_generation import SU2_CONFIGS, generate_su2_config
 from mikfoil.su2.restart_selection import get_best_restart_file
 
@@ -95,12 +95,12 @@ def test_separation_bubble_and_transition() -> None:
     cf = np.where((x >= 0.25) & (x <= 0.40), -0.001, 0.004 * (1.0 - 0.3 * x))
     surface_data = pd.DataFrame({"x": x, "cf": cf, "source": "SU2", "surface": "upper"})
 
-    turbulent = find_transition_and_separation(surface_data, "upper")
+    turbulent = calculate_transition_and_separation(surface_data, "upper")
     assert turbulent["separation"] == pytest.approx(0.25)
     assert turbulent["reattachment"] == pytest.approx(0.41)
     assert turbulent["transition"] is None  # the config had no transition model
 
-    with_model = find_transition_and_separation(surface_data.assign(LM_gamma=0.5), "upper")
+    with_model = calculate_transition_and_separation(surface_data.assign(LM_gamma=0.5), "upper")
     assert with_model["transition"] == pytest.approx(0.405)
 
 
@@ -108,9 +108,9 @@ def test_transition_without_separation() -> None:
     x = np.linspace(0.0, 1.0, 101)
     cf = np.where(x < 0.5, 0.004 - 0.006 * x, 0.004)
     surface_data = pd.DataFrame({"x": x, "cf": cf, "source": "SU2", "surface": "upper", "LM_gamma": 0.5})
-    positions = find_transition_and_separation(surface_data, "upper")
+    positions = calculate_transition_and_separation(surface_data, "upper")
     assert positions["transition"] == pytest.approx(0.495)
     assert positions["separation"] is None
 
     turbulent = surface_data.assign(cf=0.004 - 0.002 * x)
-    assert find_transition_and_separation(turbulent, "upper")["transition"] is None
+    assert calculate_transition_and_separation(turbulent, "upper")["transition"] is None
