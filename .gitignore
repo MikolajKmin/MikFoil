@@ -14,12 +14,10 @@ dist/
 .DS_Store
 Thumbs.db
 
-# Local agent configuration and scratch
+# Local files
 .agents/
 AGENTS.md
 scratch/
-
-# Local paper draft and benchmark runs
 paper/
 publication/
 benchmarks/
