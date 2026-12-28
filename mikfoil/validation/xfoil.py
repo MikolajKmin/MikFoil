@@ -9,7 +9,7 @@ import pandas as pd
 
 from mikfoil.case import Case
 from mikfoil.data_management.surface_data import MAX_X, split_surface_by_leading_edge
-from mikfoil.su2.config_generation import render_config
+from mikfoil.su2.config_generation import find_config
 
 XFOIL_CONFIGS = Path(__file__).parent / "core_configs"
 OUTPUT_FILES = ["xfoil_polar.txt", "xfoil_cp.txt", "xfoil_dump.txt"]
@@ -50,7 +50,9 @@ def run_xfoil(case: Case) -> None:
 
 
 def generate_xfoil_commands(case: Case) -> str:
-    return render_config(case.xfoil_config, XFOIL_CONFIGS, ".xfoil", case)
+    """Fills in {airfoil}, {reynolds}, {mach} and {aoa}. The rest of the file is what you would type in XFOIL."""
+    commands = find_config(case.xfoil_config, XFOIL_CONFIGS, ".xfoil", case).read_text(encoding="utf-8")
+    return commands.format(airfoil=case.airfoil_name, reynolds=case.reynolds, mach=case.mach, aoa=case.aoa)
 
 
 def read_xfoil_coefficients(case: Case) -> None:

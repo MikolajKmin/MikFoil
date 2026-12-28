@@ -2,7 +2,6 @@ import os
 import shutil
 import subprocess
 import time
-from dataclasses import replace
 from pathlib import Path
 
 from mikfoil.case import Case
@@ -21,18 +20,11 @@ def run_cfd(case: Case) -> None:
         shutil.copy2(restart_file, case.su2_dir / "restart.dat")
 
     # Without a case to start from, SU2 starts from uniform flow.
-    config = generate_su2_config(replace(case, restart=restart_file is not None))
+    config = generate_su2_config(case, restart=restart_file is not None)
     (case.su2_dir / "config.cfg").write_text(config, encoding="utf-8")
 
     start_time = time.time()
-    with open(case.su2_dir / "su2_log.txt", "w", encoding="utf-8") as log_file:
-        subprocess.run(
-            [*find_su2_command(case.n_procs), "config.cfg"],
-            cwd=case.su2_dir,
-            check=True,
-            stdout=log_file,
-            stderr=subprocess.STDOUT,
-        )
+    run_su2(case.su2_dir, case.n_procs)
 
     read_su2_results(case)
     case.results.success = True
@@ -44,6 +36,13 @@ def run_cfd(case: Case) -> None:
             f"Warning: '{case.name}' did not converge in {case.results.iterations} iterations "
             f"(final RMS = {case.results.final_rms:.2f})."
         )
+
+
+def run_su2(folder: Path, n_procs: int | None = None) -> None:
+    """Runs SU2 with config.cfg from the folder. What it prints goes to su2_log.txt."""
+    command = [*find_su2_command(n_procs), "config.cfg"]
+    with open(folder / "su2_log.txt", "w", encoding="utf-8") as log_file:
+        subprocess.run(command, cwd=folder, check=True, stdout=log_file, stderr=subprocess.STDOUT)
 
 
 def find_su2_command(n_procs: int | None) -> list[str]:

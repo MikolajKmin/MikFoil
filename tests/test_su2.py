@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from mikfoil import Case
+from mikfoil import Case, MeshConfig
 from mikfoil.data_management.history_data import read_su2_results
 from mikfoil.postprocessing.transition_metrics import calculate_transition_and_separation
 from mikfoil.su2.config_generation import SU2_CONFIGS, generate_su2_config
@@ -15,16 +15,29 @@ from mikfoil.su2.restart_selection import get_best_restart_file
 
 @pytest.mark.parametrize("name", ["default", "separated", "incompressible", "transition"])
 def test_every_config_gets_the_values_of_the_case(name: str) -> None:
-    config = generate_su2_config(Case("NACA0012", 4.0, 0.15, 3e6, su2_config=name))
-    assert "{{" not in config and "{%" not in config
-    assert "RESTART_SOL= NO" in config
+    case = Case("NACA0012", 2.0, 0.1, 1e6, su2_config=name, mesh_config=MeshConfig(chord=2.0))
+    config = generate_su2_config(case, restart=True).splitlines()
+    assert {"REF_LENGTH= 2.0", "REF_AREA= 2.0", "REF_ORIGIN_MOMENT_X= 0.5", "RESTART_SOL= YES"} <= set(config)
     if name in ("default", "separated"):
-        assert "AOA= 4.0" in config
-        assert "REYNOLDS_NUMBER= 3000000.0" in config
+        assert {"MACH_NUMBER= 0.1", "AOA= 2.0", "REYNOLDS_NUMBER= 1000000.0", "REYNOLDS_LENGTH= 2.0"} <= set(config)
     else:
-        u = 0.15 * 340.29 * math.cos(math.radians(4.0))
-        v = 0.15 * 340.29 * math.sin(math.radians(4.0))
+        u = 0.1 * 340.29 * math.cos(math.radians(2.0))
+        v = 0.1 * 340.29 * math.sin(math.radians(2.0))
         assert f"INC_VELOCITY_INIT= ( {u:.6f}, {v:.6f}, 0.00 )" in config
+        assert f"MU_CONSTANT= {1.225 * 34.029 * 2.0 / 1e6:.6e}" in config
+
+
+def test_only_the_lines_of_the_case_change() -> None:
+    original = (SU2_CONFIGS / "default.cfg").read_text(encoding="utf-8").splitlines()
+    config = generate_su2_config(Case("NACA0012", 2.0, 0.1, 1e6)).splitlines()
+    changed = [old.split("=")[0] for old, new in zip(original, config, strict=True) if old != new]
+    assert changed == ["MACH_NUMBER", "AOA", "REYNOLDS_NUMBER"]
+
+
+def test_config_without_an_angle_is_an_error(tmp_path: Path) -> None:
+    (tmp_path / "mine.cfg").write_text("SOLVER= EULER\nMACH_NUMBER= 0.1\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="AOA"):
+        generate_su2_config(Case("NACA0012", 2.0, 0.1, 1e6, su2_config=tmp_path / "mine.cfg"))
 
 
 def test_config_can_be_a_path_or_a_file_in_the_project(tmp_path: Path) -> None:

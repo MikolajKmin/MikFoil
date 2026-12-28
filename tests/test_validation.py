@@ -16,16 +16,14 @@ from mikfoil.validation.xfoil import (
 )
 
 
-def test_xfoil_transition_follows_the_su2_config() -> None:
-    assert "XTR 0.05 0.05" in generate_xfoil_commands(Case("NACA0012", 4.0, 0.15, 3e6))
-    assert "N 4.3" in generate_xfoil_commands(Case("NACA0012", 4.0, 0.1, 3e5, su2_config="transition"))
-    tripped = Case("NACA4412", 13.87, 0.09, 1.52e6, xfoil_config="tripped_naca4412")
-    assert "XTR 0.025 0.103" in generate_xfoil_commands(tripped)
-
-
-def test_xfoil_goes_to_high_angles_in_steps() -> None:
-    assert "ASEQ 0 8.00 2" in generate_xfoil_commands(Case("NACA0012", 10.0, 0.15, 3e6))
-    assert "ASEQ" not in generate_xfoil_commands(Case("NACA0012", 2.0, 0.15, 3e6))
+@pytest.mark.parametrize(
+    "name, transition",
+    [("default", "XTR 0.05 0.05"), ("transition", "N 4.3"), ("tripped_naca4412", "XTR 0.025 0.103")],
+)
+def test_every_xfoil_config_gets_the_values_of_the_case(name: str, transition: str) -> None:
+    commands = generate_xfoil_commands(Case("NACA0012", 10.0, 0.15, 3e6, xfoil_config=name)).splitlines()
+    assert {"LOAD NACA0012.dat", "VISC 3000000.0", "MACH 0.15", "ASEQ 0 10.0 2", "ALFA 10.0"} <= set(commands)
+    assert transition in commands
 
 
 def test_xfoil_commands_stay_in_the_case_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -1,0 +1,18 @@
+LOAD {airfoil}.dat
+PANE
+OPER
+VISC {reynolds}
+MACH {mach}
+VPAR
+N 4.3
+
+ITER 250
+ASEQ 0 {aoa} 2
+PACC
+xfoil_polar.txt
+
+ALFA {aoa}
+CPWR xfoil_cp.txt
+DUMP xfoil_dump.txt
+
+QUIT

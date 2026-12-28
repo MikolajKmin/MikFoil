@@ -1,26 +1,20 @@
 # MikFoil
 
-MikFoil is a Python library that automates the repeatable parts of 2D airfoil CFD: meshing, running [SU2](https://su2code.github.io/), plotting, and comparison with XFOIL and experiments. It is a set of small tools rather than a finished program. A study is a short `for` loop, and every setting stays in plain Python and plain-text SU2 configs, so you can see and change what is being solved.
+MikFoil is a Python library that automates the repeatable parts of 2D airfoil CFD: meshing, running [SU2](https://su2code.github.io/), plotting, and comparison with XFOIL and experiments. The modelling decisions stay with you, in plain Python settings and complete SU2 config files.
 
 ![Mesh around NACA 23012](docs/assets/mesh_near.png)
 ![Mach number around NACA 23012](docs/assets/contour_mach.png)
 
 ## What it does
 
-- **Meshing:** structured C-grids for NACA 4- and 5-digit airfoils or any `.dat` file, with the first layer sized for a target y+. Can be used on its own.
-- **Simulation:** fills a readable SU2 config template from a `Case` and runs it.
+- **Meshing:** structured C-grids for NACA 4- and 5-digit airfoils or any `.dat` file, with the first layer sized for a target y+.
+- **Simulation:** takes a complete SU2 config, writes the values of the case into it and runs it.
 - **Studies:** a mesh study, a sweep or a comparison of models is a `for` loop over `Case` objects.
 - **Comparison:** XFOIL runs for the same conditions, and measured pressure can be added to the same plots.
 
-Each tool can be used alone or replaced. The mesher, for example, doesn't need SU2, and the functions inside it can be put together in a different way for a [flat plate](tutorials/07_Flat_plate.ipynb).
+Each part can be used alone. The mesher, for example, doesn't need SU2, and its functions can also mesh a [flat plate](tutorials/07_Flat_plate.ipynb).
 
 ## Installation
-
-```bash
-pip install git+https://github.com/MikolajKmin/MikFoil.git
-```
-
-For the tutorials, clone the repository and install the extra packages:
 
 ```bash
 git clone https://github.com/MikolajKmin/MikFoil.git
@@ -46,7 +40,7 @@ execute_case(case)
 print(case.results.cl, case.results.cd, case.results.converged)
 ```
 
-Everything that was used and calculated stays in one folder, so it can be opened and checked:
+Everything that was used and calculated stays in one folder:
 
 ```
 cases/NACA2412_AoA_2_M_0.15_Re_1e06/
@@ -70,27 +64,7 @@ for fineness in [0.5, 1, 1.5]:
     execute_case(new_case)
 ```
 
-The same loop works for the angle of attack, the airfoil or the SU2 config. The folder name has the airfoil, angle, Mach and Reynolds number. If you change something else, give the case a `suffix`, because MikFoil stops rather than mixing two setups in one folder. A finished SU2 run is not repeated.
-
-### Plots
-
-Every case is plotted on its own when it finishes. To compare cases, or to draw something else, there are three functions. They all use the same style, and they only read finished results, so no simulation runs again.
-
-```python
-from mikfoil.meshing import plot_mesh
-from mikfoil.postprocessing import plot_contour, plot_curves
-
-plot_curves({
-    "x_label": "Angle of attack [deg]",
-    "y_label": "Lift coefficient",
-    "series": [{"label": "SU2", "x": [case.aoa for case in cases], "y": [case.results.cl for case in cases], "marker": "o"}],
-}, filepath="lift.png")
-
-plot_contour({"Coarse": coarse_case, "Fine": fine_case}, "Mach", cols=2, filepath="mach.png")
-plot_mesh({"Coarse": coarse_mesh, "Fine": fine_mesh}, xlim=(-0.1, 0.4), ylim=(-0.2, 0.2), cols=2, filepath="meshes.png")
-```
-
-Contours drawn together share one colour scale. All three return a matplotlib figure, which a notebook shows without a `filepath`.
+The same loop works for the angle of attack, the airfoil or the SU2 config. The folder name has the airfoil, angle, Mach and Reynolds number. If you change something else, give the case a `suffix`. A finished SU2 run is not repeated.
 
 ### Only the mesh
 
@@ -104,6 +78,8 @@ export_su2_mesh(generate_mesh(airfoil, config), "naca0012.su2")
 
 ## SU2 configs
 
+The [built-in configs](mikfoil/su2/core_configs) are complete SU2 files that also run without MikFoil. For every case MikFoil copies one and overwrites only the values in its first block, such as the Mach number and the angle of attack.
+
 | `su2_config` | Solver | Use |
 |---|---|---|
 | `default` | compressible RANS, SST | attached subsonic flow |
@@ -111,7 +87,7 @@ export_su2_mesh(generate_mesh(airfoil, config), "naca0012.su2")
 | `incompressible` | incompressible RANS, SST | low Mach number |
 | `transition` | incompressible RANS, SST + Langtry-Menter | laminar-turbulent transition at low Mach number |
 
-To use your own, copy one of the [templates](mikfoil/su2/core_configs), edit it and pass its path as `su2_config`.
+To use your own, copy one of them, edit it and pass its path as `su2_config`. XFOIL works the same way with [`xfoil_config`](mikfoil/validation/core_configs). Its `default` has the transition fixed at 5% of the chord, so use `xfoil_config="transition"` together with `su2_config="transition"`.
 
 ## Limits
 
@@ -121,7 +97,7 @@ Steady 2D RANS on single-element airfoils. The default mesh and config were test
 
 1. [Meshing](tutorials/01_Meshing.ipynb): NACA airfoils, airfoils from a file, export
 2. [Meshing algorithm](tutorials/02_Meshing_algorithm.ipynb): how the mesh is made, step by step
-3. [Running a simulation](tutorials/03_Running_a_simulation.ipynb): one case and its folder
+3. [Running a simulation](tutorials/03_Running_a_simulation.ipynb): one case, its SU2 config and its folder
 4. [Studies in loops](tutorials/04_Studies_in_loops.ipynb): mesh study, angle of attack sweep, batch from a file
 5. [Comparing with experiments](tutorials/05_Comparing_with_experiments.ipynb): cases made from a folder of measurements
 6. [Choosing the model](tutorials/06_Choosing_the_model.ipynb): laminar-turbulent transition and your own SU2 config
